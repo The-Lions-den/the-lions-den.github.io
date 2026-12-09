@@ -92,8 +92,8 @@ function phone(name,store){const dom=new JSDOM(html,{runScripts:'dangerously',ur
   A.click('[data-act="stopscore"]');await wait(150);ok(!A.H.S().matches.L9.scorer,'Stop scoring clears the scorer');
   C.go('score','L9');await wait(20);{const t=C.d.getElementById('view').textContent;ok(!C.H.S().matches.L9.scorer&&/Nobody is scoring/.test(t)&&!C.has('.pad')&&/Start scoring/.test(t),'other phones: Nobody is scoring, Start scoring, no keypad');}
   V.go('score','L9');await wait(20);ok(/Nobody is scoring/.test(V.d.getElementById('view').textContent)&&!V.has('[data-act="takeover"]'),'viewer: Nobody is scoring, no button');
-  A.go('score','L9');ok(!A.has('.pad'),'no keypad anywhere until someone starts');A.click('[data-act="takeover"]');await wait(120);ok(A.has('.pad')&&A.has('.now [data-act="stopscore"]'),'Start scoring gives the keypad, with Stop scoring on the card');
-  snap(C,'nobody');A.click('.now [data-act="stopscore"]');snap(A,'stopconf');ok(/Stop scoring\?/.test(A.modal()),'scoring phone asks before stopping');A.click('[data-act="close"]');ok(A.H.S().matches.L9.scorer&&A.has('.pad'),'Cancel keeps scoring');
+  A.go('score','L9');ok(!A.has('.pad'),'no keypad anywhere until someone starts');A.click('[data-act="takeover"]');await wait(120);ok(A.has('.pad')&&A.has('[data-act="stopscore"]')&&!A.has('.now [data-act="stopscore"]'),'Start scoring gives the keypad, with Stop scoring below the tables [v3.18]');ok(A.has('.card.kpc .pad'),'keypad card is the sticky one (kpc) [v3.18]');
+  snap(C,'nobody');A.click('[data-act="stopscore"]');snap(A,'stopconf');ok(/Stop scoring\?/.test(A.modal()),'scoring phone asks before stopping');A.click('[data-act="close"]');ok(A.H.S().matches.L9.scorer&&A.has('.pad'),'Cancel keeps scoring');
   // results sharing: admins only; league card: scorers and admins
   V.go('results','L8');ok((V.d.getElementById('view').textContent.match(/Set \d/gi)||[]).length>=4&&!V.has('#view [data-cell]'),'viewer Results shows all 4 set tables, read-only');ok(!V.has('[data-act="resimg"]')&&!V.has('[data-act="leaguecard"]')&&V.has('.board,.card'),'viewer Results: no share, no league card');
   C.go('results','L8');ok(!C.has('[data-act="resimg"]')&&!C.has('[data-act="report"]')&&C.has('[data-act="leaguecard"]')&&C.has('[data-act="sign"]'),'scorer Results: league card only');
@@ -125,7 +125,7 @@ function phone(name,store){const dom=new JSDOM(html,{runScripts:'dangerously',ur
   const moreItems=P=>{P.go('more');return [...P.d.querySelectorAll('#view .list .name')].map(x=>x.textContent).join(',');};
   ok(moreItems(V)==='League table,Statistics,Squad,About the app,Admin/scorer sign-in','viewer More: '+moreItems(V));
   ok(moreItems(C)==='Signed in,League table,Statistics,Squad,Game rules,About the app','scorer More: '+moreItems(C));
-  ok(moreItems(A)==='Signed in,League table,Statistics,Squad,Game rules,Subs,Settings,Backup & data,About the app','admin More: '+moreItems(A));
+  ok(moreItems(A)==='Signed in,League table,Statistics,Squad,Game rules,Subs,Settings,Backup & data,Test match,About the app','admin More (Andy, with Test match): '+moreItems(A));
   V.go('settings');ok(V.H.S().ui.tab==='more','viewer sent back from Settings to More');
   A.go('team','L8');ok(!A.has('[data-av]')&&/Team as played/.test(A.d.getElementById('view').textContent)&&A.has('[data-act="subtick"]')&&A.has('[data-act="teamsheet"]'),'past match Team tab: team as played, subs and team sheet, no availability');
   A.go('team','L10');ok(A.has('[data-av]'),'upcoming match Team tab still has availability');
@@ -464,6 +464,30 @@ function phone(name,store){const dom=new JSDOM(html,{runScripts:'dangerously',ur
    ok(wi>=0&&wi<bi&&bi<ti,'viewer: Scoring by card, then the totals, then the set table ('+wi+','+bi+','+ti+')');ok(vv.querySelector('.card.now .hint')&&/lead|trail|level|need/i.test(vv.querySelector('.card.now .hint').textContent),'viewer sees the what’s-needed line: '+(vv.querySelector('.card.now .hint')||{}).textContent);snap(V,'viewerlive');
    A.go('score','L8');const cs=[...A.d.getElementById('view').querySelectorAll('.card')];ok(cs.length&&cs[cs.length-1].classList.contains('lockc'),'published card is the last card on the Scores page');snap(A,'pubbottom');
    delete S.matches[fid];delete sel.lockin;A.H.save();await wait(150);}
+  // v3.18 captains' signing: summary + team names in the titles
+  {A.go('score','L8');{const sb=A.d.createElement('button');sb.dataset.act='signgo';A.d.body.appendChild(sb);sb.click();sb.remove();} // jsdom has no canvas, so skip the step-1 card preview and open the signing step directly
+const t=A.d.getElementById('mbox').textContent;ok(A.has('#mbox .sigsum')&&/Total pins/.test(t)&&!/Lions won/.test(t)&&!/Each captain/.test(t)&&!/signs here/.test(t)&&/Steamers/.test(A.d.querySelector('#mbox .sigsum th:nth-child(2)').textContent),'sign: score summary at the top, home team first');
+   const ts=[...A.d.querySelectorAll('#mbox .sigt')].map(x=>x.textContent);ok(ts[0]==='Lions Captain’s Signature'.replace('’',"'")||/^Lions Captain.s Signature$/.test(ts[0])&&/^Steamers Captain.s Signature$/.test(ts[1]),'sign titles name each captain\'s team: '+ts.join(' / '));A.click('#mbox [data-act="close"]');}
+  // v3.18 email the averages (admins): Email button on the print sheet, sign-in emails from member_emails()
+  {A.go('averages');A.click('[data-act="printsheet"]');ok(A.has('#printv [data-act="avmail"]'),'admin: Email on the averages printout');A.click('[data-act="closeprint"]');
+   C.go('averages');C.click('[data-act="printsheet"]');ok(!C.has('#printv [data-act="avmail"]'),'scorer: no Email on the printout');C.click('[data-act="closeprint"]');
+   A.go('averages');A.click('[data-act="printsheet"]');A.click('[data-act="avmail"]');await wait(150);const o=[...A.d.querySelectorAll('#avTo option')].map(x=>x.textContent);
+   ok(o.some(t=>/Andy Nancollis · andy@lions\.test/.test(t))&&o.some(t=>/chris@lions\.test/.test(t))&&o[o.length-1]==='Another address…'&&A.d.getElementById('avPdf').checked&&A.d.getElementById('avXls').checked,'email list from sign-ins, PDF and Excel ticked: '+o.join(' | '));
+   ok(A.d.getElementById('avTo').value==='andy@lions.test','defaults to the sender');A.click('#mbox [data-act="close"]');A.click('[data-act="closeprint"]');
+   const vr=await V.w.__c.rpc('member_emails');ok(!(vr.data||[]).length,'viewer gets no emails from member_emails');}
+  // v3.18 test match: Andy (p10) only, never synced, never counted
+  {A.go('more');ok(/Test match/.test(A.d.getElementById('view').textContent),'Test match on More for Andy');C.go('more');ok(!/Test match/.test(C.d.getElementById('view').textContent)&&!C.H.tabAllowed('testmatch'),'no Test match for other logins');
+   const av0=JSON.stringify(A.H.averages()),ts0=JSON.stringify(A.H.teamStats()),bk0=Object.keys(B.docs).length;
+   A.go('testmatch');A.click('[data-act="testnew"][data-v2="league"]');ok(A.H.S().ui.fx==='TEST'&&A.has('.testbar')&&/Lions v Test Team/.test(A.d.getElementById('fxSel').textContent),'test match opens on Scores with the test banner');
+   ok(A.H.S().sel.TEST.lineup.filter(Boolean).length===12,'test line-up copied (12 players)');A.click('[data-act="start"]');
+   {const S=A.H.S(),m=S.matches.TEST;const o=[];for(let s=0;s<m.rules.sets;s++)for(let h=0;h<m.rules.hands;h++)['L','O'].forEach(t=>{for(let k=0;k<m.rules.per;k++)o.push([t,s*m.rules.per+k,h]);});o.forEach(([t,i2,h],n)=>{m[t][i2][h]={v:t==='L'?8:7};});A.H.render();}
+   ok(A.H.allDone(A.H.S().matches.TEST),'test match scored to the end');A.H.push();await wait(150);
+   ok(!Object.keys(A.H.docsOf()).some(k=>/TEST/.test(k))&&!Object.keys(B.docs).some(k=>/TEST/.test(k))&&Object.keys(B.docs).length===bk0,'test match never sent to the shared data');
+   ok(JSON.stringify(A.H.averages())===av0&&JSON.stringify(A.H.teamStats())===ts0,'finished test match not in averages or team stats');
+   ok(!A.H.S().fixtures.some(f=>f.id==='TEST'),'test match not in the fixtures list');
+   A.click('[data-act="tview"][data-v2="1"]');ok(A.has('.asviewer')&&!A.has('.pad')&&A.H.canEdit(),'viewer view: no keypad, still admin outside it');A.click('[data-act="tview"][data-v2="0"]');
+   A.click('[data-act="testexit"]');ok(A.H.S().ui.fx!=='TEST'&&A.H.S().ui.tab==='more','Exit leaves the test match');
+   A.go('testmatch');A.click('[data-act="testdel"]');ok(!A.H.S().testFx&&!A.H.S().matches.TEST&&!A.H.S().sel.TEST,'test match deleted');}
   ok(/Close season 2026\/27/.test((A.go('backup'),A.d.getElementById('view').textContent))&&!C.H.needFor({act:'closeseasonok'})!=='admin','Close season on Backup page for admins');
   A.click('[data-act="closeseason"]');A.set('csName','2026/28');A.click('[data-act="closeseasonok"]');ok(A.H.curSeason()==='2026-27','wrong confirmation text: season not closed');
   A.set('csName','2026/27');A.click('[data-act="closeseasonok"]');await wait(300);

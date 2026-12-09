@@ -117,6 +117,15 @@ $$;
 revoke all on function public.admin_requests() from public, anon;
 grant execute on function public.admin_requests() to authenticated;
 
+-- 5b. v3.18: sign-in emails for the averages email drop-down (admins only; emails stay in auth.users, never in the public tables)
+create or replace function public.member_emails() returns table(pid text, email text)
+language sql stable security definer set search_path = public, auth as $$
+  select p.pid, u.email::text from public.people p join auth.users u on u.id = p.uid
+  where not p.requested and public.is_admin()
+$$;
+revoke all on function public.member_emails() from public, anon;
+grant execute on function public.member_emails() to authenticated;
+
 -- 6. Live updates to every phone
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'docs') then
