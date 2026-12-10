@@ -87,7 +87,7 @@ td.ud,th.ud{padding-left:3px!important;padding-right:3px!important;text-align:ce
 #printv{display:none}
 body.printing #printv{display:block;position:fixed;inset:0;z-index:300;background:#5b6475;overflow:auto;-webkit-overflow-scrolling:touch}
 body.printing{overflow:hidden}
-.pvbar{position:sticky;top:0;display:flex;gap:8px;align-items:center;padding:8px;padding-top:max(8px,env(safe-area-inset-top));background:var(--navy);z-index:2}
+.pvbar{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px 12px;padding-top:calc(14px + env(safe-area-inset-top));background:var(--navy);z-index:2}.pvbar .pvt{flex-basis:100%;font-family:Oswald,sans-serif;font-size:22px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gold);line-height:1.1;padding:2px 2px 4px} /* v3.19: title pushes the buttons clear of the iPhone's top fade */
 .pvbar .btn{margin:0;width:auto;padding:0 14px}.pvbar select{height:40px;border-radius:10px;background:var(--row);color:#fff;border:1px solid var(--line);padding:0 8px;font-size:15px}
 .pvwrap{padding:8px;overflow:hidden}
 .pvpage{background:#fff;color:#000;width:281mm;padding:4mm;box-sizing:content-box;transform-origin:0 0;font-family:Arial,Helvetica,sans-serif}
@@ -104,6 +104,7 @@ table.ps th.rot{height:30mm;vertical-align:bottom;padding:1mm 0}
 table.ps th.rot div{writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto;font-size:7pt;white-space:nowrap;max-height:28mm;overflow:hidden}
 table.ps th.rot.b div{font-weight:700}
 table.ps tr.first td{border-top:1.4pt solid #000}
+table.ps tr.band td{border:0.6pt solid #000;border-top:1.4pt solid #000;height:4mm;text-align:left;padding-left:1.5mm;font-size:6.5pt;font-weight:700;letter-spacing:.3px;background:#eee}table.ps tr.low td{color:#444} /* v3.19 */
 table.ps tr.ft td.bl,table.ps tr.ft td.nm{text-align:left;padding-left:1.2mm;font-weight:700;font-size:6.5pt;letter-spacing:0}
 table.ps tr.ft td.b:last-child{font-size:8pt}
 @media print{
@@ -659,7 +660,8 @@ function sheetHTML(id){var sh=SV(id),M=sh.matches,P=sh.players,t=sh.totals,nM=Ma
   var h='<div class="ps-title">'+(cup?'LIONS LEAGUE &amp; CUP AVERAGES':'LIONS LEAGUE AVERAGES')+'</div><div class="ps-sub">'+esc(seasonLabel(id))+(isLiveSeason(id)&&id===curSeason()?' · as of '+esc(asOf):' · final')+(cup?' · C = cup match':'')+'</div>';
   h+='<table class="ps">'+col+'<thead><tr><th></th>'+M.map(function(x){return '<th class="ha">'+(x.cup?'C':x.home?'H':'A')+'</th>';}).join('')+'<th colspan="'+nT+'" class="blank"></th></tr>';
   h+='<tr><th class="nm">NAME</th>'+M.map(function(x){return rot(String(x.opp).toUpperCase());}).join('')+rot('GAMES PLAYED',1)+rot('TOTAL PINS')+rot('HOME AVERAGE')+rot('AWAY AVERAGE')+(cup?rot('CUP AVERAGE'):'')+rot('AVERAGE',1)+rot('SPARES')+rot('GAMES 50 & OVER')+'</tr></thead><tbody>';
-  P.forEach(function(r){h+='<tr><td class="nm">'+esc(r.name)+'</td>'+r.scores.map(function(v){return '<td>'+(v==null?'':v)+'</td>';}).join('')+
+  var BD=bands(P,id),PL=BD.main.concat(BD.low); // v3.19: 3-match line, as on Statistics
+  PL.forEach(function(r,ri){if(BD.low.length&&ri===BD.main.length)h+='<tr class="band"><td colspan="'+(1+nM+nT)+'">FEWER THAN '+TOP_MIN+' GAMES</td></tr>';h+='<tr'+(ri>=BD.main.length?' class="low"':'')+'><td class="nm">'+esc(r.name)+'</td>'+r.scores.map(function(v){return '<td>'+(v==null?'':v)+'</td>';}).join('')+
     '<td class="b">'+r.games+'</td><td>'+r.pins+'</td><td>'+(r.hg?f2(r.hp/r.hg):'')+'</td><td>'+(r.ag?f2(r.ap/r.ag):'')+'</td>'+(cup?'<td>'+(r.cg?f2(r.cp/r.cg):'')+'</td>':'')+'<td class="b">'+f2(r.avg)+'</td><td>'+(r.spares==null?'':r.spares)+'</td><td>'+r.f50+'</td></tr>';});
   if(!P.length)h+='<tr><td class="nm">&nbsp;</td>'+M.map(function(){return '<td></td>';}).join('')+'<td colspan="'+nT+'"></td></tr>';
   var box=[['TOTAL PINS HIT',n0(t.for)],['TOTAL PINS AGAINST',t.against==null?'':n0(t.against)],['AVER’ HOME SCORE',t.avgHome==null?'':t.avgHome.toFixed(1)],['AVER’ AWAY SCORE',t.avgAway==null?'':t.avgAway.toFixed(1)],['TEAM SPARES',t.spares==null?'':t.spares]];
@@ -667,9 +669,9 @@ function sheetHTML(id){var sh=SV(id),M=sh.matches,P=sh.players,t=sh.totals,nM=Ma
     h+='<tr class="'+(i===0?'ft first':'ft')+'"><td class="nm b">'+b[0]+'</td>'+M.map(function(x){var v=x.played?x[b[1]]:'';return '<td>'+(v==null?'':esc(v))+'</td>';}).join('')+'<td colspan="'+(nT-2)+'" class="bl">'+box[i][0]+'</td><td colspan="2" class="b">'+esc(box[i][1])+'</td></tr>';});
   return h+'</tbody></table>';}
 function openPrintSheet(id,auto){id=id||viewSeason();var el=document.getElementById('printv');if(!el){el=document.createElement('div');el.id='printv';document.body.appendChild(el);}
-  var l=seasonList();el.innerHTML='<div class="pvbar"><button class="btn gold sm" data-act="doprint">Print</button>'+(isAdmin()?'<button class="btn ghost sm" data-act="avmail">Email</button>':'')+(l.length>1?'<select id="pvSeason">'+l.map(function(s){return '<option value="'+s+'"'+(s===id?' selected':'')+'>'+esc(seasonLabel(s))+'</option>';}).join('')+'</select>':'')+'<button class="btn ghost sm" data-act="closeprint">Close</button></div><div class="pvwrap"><div class="pvpage">'+sheetHTML(id)+'</div></div>';
+  var l=seasonList();el.innerHTML='<div class="pvbar"><div class="pvt">Season averages</div><button class="btn gold sm" data-act="doprint">Print</button>'+(isAdmin()?'<button class="btn ghost sm" data-act="avmail">Email</button>':'')+(l.length>1?'<select id="pvSeason">'+l.map(function(s){return '<option value="'+s+'"'+(s===id?' selected':'')+'>'+esc(seasonLabel(s))+'</option>';}).join('')+'</select>':'')+'<button class="btn ghost sm" data-act="closeprint">Close</button></div><div class="pvwrap"><div class="pvpage">'+sheetHTML(id)+'</div></div>';
   document.body.classList.add('printing');T.printS=id;var sel=document.getElementById('pvSeason');if(sel)sel.onchange=function(){openPrintSheet(sel.value,false);};fitPrint();
-  if(auto)setTimeout(function(){try{window.print();}catch(e){}},400);}
+  if(auto&&!iosApp())setTimeout(function(){try{window.print();}catch(e){}},400);}
 function fitPrint(){var p=document.querySelector('#printv .pvpage'),w=document.querySelector('#printv .pvwrap');if(!p||!w)return;p.style.transform='';var s=Math.min(1,(window.innerWidth-16)/p.offsetWidth);p.style.transform='scale('+s+')';w.style.height=(p.offsetHeight*s+16)+'px';}
 window.addEventListener('resize',function(){if(document.body.classList.contains('printing'))fitPrint();});
 window.addEventListener('afterprint',function(){fitPrint();});
@@ -708,26 +710,35 @@ function avMailSend(){var A=T.avm;if(!A||!A.files)return;try{navigator.clipboard
   A.files.forEach(function(f){var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);});
   toast('Sharing isn’t offered here: files downloaded, address copied');}
 // one layout for both files, matching sheetHTML(): widths in mm, A4 landscape, 8 mm margins
+// v3.19: iPhone home-screen apps ignore window.print(), so Print makes the PDF and opens the share sheet (which has Print)
+function iosApp(){var ios=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);return ios&&isInstalled();}
+function printViaShare(){var id=T.printS||viewSeason();T.pfile=null;
+  modal('<h4>Print the averages</h4><div class="note" id="pStat">Making the PDF…</div><button class="btn gold" data-act="printshare" id="pGo" disabled>Print…</button><button class="btn ghost" data-act="close">Cancel</button>');
+  loadScript(AVLIB.pdf).then(function(){T.pfile=avPdf(id);var b=document.getElementById('pGo'),st=document.getElementById('pStat');if(b)b.disabled=false;if(st)st.textContent='Ready. Tap Print…, then choose Print in the share sheet (or Save to Files for a PDF).';},
+    function(e){var st=document.getElementById('pStat');if(st)st.innerHTML='<span class="warn">'+esc(errMsg(e))+'</span>';});}
+function printShareGo(){var f=T.pfile;if(!f)return;try{if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:f.name}).catch(function(){});return;}}catch(x){}
+  var u=URL.createObjectURL(f);window.open(u,'_blank');setTimeout(function(){URL.revokeObjectURL(u);},60000);}
 function avModel(id){var sh=SV(id),M=sh.matches,P=sh.players,t=sh.totals,cup=M.some(function(x){return x.cup;}),nM=Math.max(M.length,1);
   var nameW=24,totW=cup?[8,9,10,10,10,10,8,9]:[8,9,10,10,10,8,9],tw=totW.reduce(function(a,b){return a+b;},0),mW=Math.max(4,(281-nameW-tw)/nM);
   var widths=[nameW].concat(M.length?M.map(function(){return mW;}):[mW]).concat(totW);
   var heads=M.map(function(x){return {t:String(x.opp).toUpperCase()};}).concat([{t:'GAMES PLAYED',b:1},{t:'TOTAL PINS'},{t:'HOME AVERAGE'},{t:'AWAY AVERAGE'}]).concat(cup?[{t:'CUP AVERAGE'}]:[]).concat([{t:'AVERAGE',b:1},{t:'SPARES'},{t:'GAMES 50 & OVER'}]);
   if(!M.length)heads.unshift({t:''});
   var ha=M.map(function(x){return x.cup?'C':x.home?'H':'A';});
-  var rows=P.map(function(r){var sc=M.length?r.scores.map(function(v){return v==null?'':v;}):[''];
+  var BD=bands(P,id),nMain=BD.main.length,PL=BD.main.concat(BD.low);
+  var rows=PL.map(function(r){var sc=M.length?r.scores.map(function(v){return v==null?'':v;}):[''];
     return {name:r.name,cells:sc.concat([{v:r.games,b:1},r.pins,r.hg?+(r.hp/r.hg).toFixed(2):'',r.ag?+(r.ap/r.ag).toFixed(2):''].concat(cup?[r.cg?+(r.cp/r.cg).toFixed(2):'']:[]).concat([{v:+(+r.avg).toFixed(2),b:1},r.spares==null?'':r.spares,r.f50])),dp:{}};});
   var box=[['TOTAL PINS HIT',n0(t.for)],['TOTAL PINS AGAINST',t.against==null?'':n0(t.against)],['AVER’ HOME SCORE',t.avgHome==null?'':t.avgHome.toFixed(1)],['AVER’ AWAY SCORE',t.avgAway==null?'':t.avgAway.toFixed(1)],['TEAM SPARES',t.spares==null?'':t.spares]];
   var foot=[['SCORE FOR','for'],['SCORE AGAINST','against'],['RESULT','res'],['POINTS','pts'],['TOTAL POINTS','tot']].map(function(b,i){return {label:b[0],cells:M.length?M.map(function(x){var v=x.played?x[b[1]]:'';return v==null?'':v;}):[''],box:box[i]};});
   var nT=totW.length,avgCol=1+(M.length||1)+(cup?6:5); // 1-based column of AVERAGE: name, the match columns, then games, pins, home, away, (cup), average
   return {id:id,title:cup?'LIONS LEAGUE & CUP AVERAGES':'LIONS LEAGUE AVERAGES',sub:seasonLabel(id)+(isLiveSeason(id)&&id===curSeason()?' · as of '+fdate(today(),true):' · final')+(cup?' · C = cup match':''),
-    widths:widths,heads:heads,ha:ha,nM:M.length||1,nT:nT,rows:rows,foot:foot,cup:cup,avgCols:[1+(M.length||1)+3,1+(M.length||1)+4].concat(cup?[1+(M.length||1)+5]:[]).concat([avgCol])};}
+    widths:widths,heads:heads,ha:ha,nM:M.length||1,nT:nT,rows:rows,foot:foot,cup:cup,bandAt:BD.low.length?nMain:-1,bandTxt:'FEWER THAN '+TOP_MIN+' GAMES',avgCols:[1+(M.length||1)+3,1+(M.length||1)+4].concat(cup?[1+(M.length||1)+5]:[]).concat([avgCol])};}
 function avCellV(c){return c&&typeof c==='object'?c.v:c;}
 function avFmt(v,col,md){if(v===''||v==null)return '';if(typeof v==='number'&&md.avgCols.indexOf(col)>-1)return v.toFixed(2);return String(v);}
 function avPdf(id){var md=avModel(id),J=window.jspdf.jsPDF,doc=new J({orientation:'landscape',unit:'mm',format:'a4'}),x0=8,y=8,W=281;
   var ptmm=0.3528,fs=function(pt,b){doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(pt);};
   fs(13,1);doc.text(md.title,x0+W/2,y+4.6,{align:'center'});y+=6.5;fs(7.5);doc.text(md.sub,x0+W/2,y+2.6,{align:'center'});y+=5;
   var xs=[x0];md.widths.forEach(function(w,i){xs.push(xs[i]+w);});
-  var avail=210-8-y-4-30-5*5,rh=Math.min(5,Math.max(3.2,avail/Math.max(md.rows.length,1)));
+  var avail=210-8-y-4-30-5*5-(md.bandAt>-1?4:0),rh=Math.min(5,Math.max(3.2,avail/Math.max(md.rows.length,1)));
   doc.setLineWidth(0.6*ptmm);doc.setDrawColor(0);
   var cell=function(i,yy,h,txt,o){o=o||{};var x=xs[i],w=(o.span?xs[i+o.span]:xs[i+1])-x;if(!o.nob)doc.rect(x,yy,w,h);if(txt===''||txt==null)return;fs(o.pt||7.5,o.b);
     if(o.left)doc.text(String(txt),x+(o.pad||1.5),yy+h/2+(o.pt||7.5)*ptmm*0.35);else doc.text(String(txt),x+w/2,yy+h/2+(o.pt||7.5)*ptmm*0.35,{align:'center'});};
@@ -735,7 +746,8 @@ function avPdf(id){var md=avModel(id),J=window.jspdf.jsPDF,doc=new J({orientatio
   cell(0,y,4,'');md.ha.forEach(function(v,i){cell(1+i,y,4,v,{b:1});});y+=4;
   // rotated header row
   var hh=30;cell(0,y,hh,'NAME',{left:1});md.heads.forEach(function(hd,i){var c=1+i,x=xs[c],w=xs[c+1]-x;doc.rect(x,y,w,hh);if(!hd.t)return;fs(7,hd.b);var tx=hd.t,max=hh-2;while(doc.getTextWidth(tx)>max&&tx.length>1)tx=tx.slice(0,-1);doc.text(tx,x+w/2+7*ptmm*0.35,y+hh-1,{angle:90});});y+=hh;
-  md.rows.forEach(function(r){cell(0,y,rh,r.name,{left:1});r.cells.forEach(function(c,i){cell(1+i,y,rh,avFmt(avCellV(c),2+i,md),{b:c&&typeof c==='object'&&c.b});});y+=rh;});
+  md.rows.forEach(function(r,ri){if(ri===md.bandAt){var bh=Math.min(4,rh);doc.setFillColor(238);doc.rect(xs[0],y,xs[xs.length-1]-xs[0],bh,'FD');doc.setLineWidth(1.4*ptmm);doc.line(xs[0],y,xs[xs.length-1],y);doc.setLineWidth(0.6*ptmm);fs(6.5,1);doc.text(md.bandTxt,xs[0]+1.5,y+bh/2+6.5*ptmm*0.35);y+=bh;}
+    if(ri>=md.bandAt&&md.bandAt>-1)doc.setTextColor(68);else doc.setTextColor(0);cell(0,y,rh,r.name,{left:1});r.cells.forEach(function(c,i){cell(1+i,y,rh,avFmt(avCellV(c),2+i,md),{b:c&&typeof c==='object'&&c.b});});y+=rh;});doc.setTextColor(0);
   if(!md.rows.length){cell(0,y,5,'');for(var e=0;e<md.nM;e++)cell(1+e,y,5,'');cell(1+md.nM,y,5,'',{span:md.nT});y+=5;}
   var yTop=y;md.foot.forEach(function(f){cell(0,y,5,f.label,{left:1,b:1,pt:6.5,pad:1.2});f.cells.forEach(function(v,i){cell(1+i,y,5,v,{pt:6.5});});
     cell(1+md.nM,y,5,f.box[0],{span:md.nT-2,left:1,b:1,pt:6.5,pad:1.2});cell(1+md.nM+md.nT-2,y,5,f.box[1],{span:2,b:1,pt:8});y+=5;});
@@ -749,7 +761,8 @@ function avXlsx(id){var md=avModel(id),wb=new window.ExcelJS.Workbook(),ws=wb.ad
   ws.mergeCells(2,1,2,nc);put(2,1,md.sub,{sz:8,nob:1});ws.getRow(2).height=13;
   put(3,1,'');md.ha.forEach(function(v,i){put(3,2+i,v,{b:1});});ws.getRow(3).height=11.5;
   put(4,1,'NAME',{left:1});md.heads.forEach(function(hd,i){put(4,2+i,hd.t,{b:hd.b,rot:1,sz:7.5});});ws.getRow(4).height=85;
-  var r=5;md.rows.forEach(function(row){put(r,1,row.name,{left:1});row.cells.forEach(function(c,i){put(r,2+i,avCellV(c),{b:c&&typeof c==='object'&&c.b});});ws.getRow(r).height=14.2;r++;});
+  var r=5;md.rows.forEach(function(row,ri){if(ri===md.bandAt){ws.mergeCells(r,1,r,nc);var bc=put(r,1,md.bandTxt,{left:1,b:1,sz:7,border:{top:med,left:thin,right:thin,bottom:thin}});bc.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEEEEE'}};ws.getRow(r).height=11.5;r++;}
+    put(r,1,row.name,{left:1});row.cells.forEach(function(c,i){put(r,2+i,avCellV(c),{b:c&&typeof c==='object'&&c.b});});ws.getRow(r).height=14.2;r++;});
   md.foot.forEach(function(f,fi){var bd=fi===0?{top:med,left:thin,bottom:thin,right:thin}:all;put(r,1,f.label,{left:1,b:1,sz:7,border:bd});f.cells.forEach(function(v,i){put(r,2+i,v,{sz:7,border:bd});});
     var c0=2+md.nM;ws.mergeCells(r,c0,r,c0+md.nT-3);put(r,c0,f.box[0],{left:1,b:1,sz:7,border:bd});ws.mergeCells(r,c0+md.nT-2,r,c0+md.nT-1);var bv=f.box[1],bn=bv!==''&&!isNaN(+String(bv).replace(/,/g,''))?+String(bv).replace(/,/g,''):bv,bc=put(r,c0+md.nT-2,bn,{b:1,sz:9,border:bd});if(typeof bn==='number')bc.numFmt=fi<2?'#,##0':fi<4?'0.0':'0';ws.getRow(r).height=14.2;r++;});
   ws.views=[{state:'frozen',xSplit:1,ySplit:4}];
@@ -1153,15 +1166,16 @@ function vAverages(){var sid=viewSeason(),live=isLiveSeason(sid),lg=!cupsOn(),a=
   else if(!cur)h+='<div class="card small muted" style="padding:10px 14px">'+esc(lbl)+' · closed season, scores are final</div>';
   var cell=function(b,k){return k==='avg'?(b.n?(b.tot/b.n).toFixed(1):'–'):k==='pins'?n0(b.pins):b.sp==null?'–':n0(b.sp);};
   var LY=cur?lyData():null,lb=LY&&LY.b,la=LY&&LY.a,dash='\u2013',lyv=function(k){var v=lb[k];return v==null?dash:k==='avg'?v.toFixed(1):n0(v);};
-  h+='<div class="card"><h2>Team stats'+(cur?'':' · '+esc(lbl))+'</h2><div class="tscroll"><table class="avg stat"><thead><tr><th class="n"></th><th>Overall</th>'+(LY?'<th class="ud">±</th><th>Last yr</th>':'')+'<th>Home</th><th>Away</th>'+(lg?'':'<th>Cup</th>')+'</tr></thead><tbody>'+
+  var tsH='<div class="card"><h2>Team stats'+(cur?'':' · '+esc(lbl))+'</h2><div class="tscroll"><table class="avg stat"><thead><tr><th class="n"></th><th>Overall</th>'+(LY?'<th class="ud">±</th><th>Last yr</th>':'')+'<th>Home</th><th>Away</th>'+(lg?'':'<th>Cup</th>')+'</tr></thead><tbody>'+
     (LY?[['pts','Points'],['w','Wins']].map(function(r){var v=la[r[0]];return '<tr><td class="n">'+r[1]+'</td><td class="t">'+(v==null?dash:v)+(lb[r[0]]==null||v==null?UD0:upDown(v,lb[r[0]]))+'</td><td>'+lyv(r[0])+'</td><td></td><td></td>'+(lg?'':'<td></td>')+'</tr>';}).join(''):'')+
     [['avg','Average team score'],['pins','Total pins hit'],['sp','Total team spares']].map(function(r){return '<tr><td class="n">'+r[1]+'</td><td class="t">'+cell(ts.all,r[0])+(LY?(r[0]==='pins'||lb[r[0]]==null||la[r[0]]==null?UD0:upDown(la[r[0]],lb[r[0]],r[0]==='avg'?1:0))+'</td><td>'+lyv(r[0]):'')+'</td><td>'+cell(ts.home,r[0])+'</td><td>'+cell(ts.away,r[0])+'</td>'+(lg?'':'<td>'+cell(ts.cup||{n:0,pins:0,sp:null},r[0])+'</td>')+'</tr>';}).join('')+
-    '</tbody></table></div><div class="note">'+(LY?'Last yr = '+esc(seasonLabel(LY.was))+' after the same number of matches ('+LY.n+'); points are league points. ':'')+(lg?'League matches only.':live?'Pins hit include every match recorded in this app (Front Pin too). Average team score and spares: League and Cup matches.':cupsNote(false))+' Home / Away = league matches'+(lg?'':'; Cup = cup matches')+'.</div></div>';
+    '</tbody></table></div><div class="note">'+(LY?'Last yr = '+esc(seasonLabel(LY.was))+' after the same number of matches ('+LY.n+'); points are league points. ':'')+(lg?'League matches only.':live?'Pins hit include every match recorded in this app (Front Pin too). Average team score and spares: League and Cup matches.':cupsNote(false))+' Home / Away = league matches'+(lg?'':'; Cup = cup matches')+'.</div></div>'; // v3.19: shown after the player averages
   if(!a.length)h+='<div class="card">No completed '+(lg?'League':'League or Cup')+' matches '+(cur?'yet':'in '+esc(lbl))+'.</div>';
   else{var BD=bands(a,sid),lyp=LY&&LY.b.pp,ncol=10+(lg?0:1)+(lyp?2:0),row=function(x,i,lo){var w=lyp&&lyp[x.pid];return '<tr'+(lo?' class="low"':'')+'><td class="n"><button class="plink" data-act="phist" data-id="'+esc(x.pid)+'">'+(lo?'\u2013 ':(i+1)+'. ')+esc(pnm(x.pid))+'</button></td><td>'+x.games+'</td><td>'+(x.pinsAll!=null?x.pinsAll:x.pins)+'</td><td class="t">'+x.avgGame.toFixed(2)+(lyp?upDown(x.avgGame,w&&w.avg,2)+'</td><td>'+(w?f2(w.avg):'\u2013'):'')+'</td><td>'+haTxt(x.hg,x.hp)+'</td><td>'+haTxt(x.ag,x.ap)+'</td>'+(lg?'':'<td>'+haTxt(x.cg,x.cp)+'</td>')+'<td>'+(live?x.avgHand.toFixed(2):'\u2013')+'</td><td>'+(x.spares==null?'\u2013':x.spares)+'</td><td>'+x.high+'</td><td>'+(x.f50||0)+'</td></tr>';};
     var rows=BD.main.map(function(x,i){return row(x,i,false);}).join('')+(BD.low.length?'<tr class="band"><td class="n">Fewer than '+TOP_MIN+' matches</td><td colspan="'+(ncol-1)+'"></td></tr>'+BD.low.map(function(x){return row(x,0,true);}).join(''):'');
     h+='<div class="card"><h2>Player averages</h2><div class="tscroll"><table class="avg"><thead><tr><th class="n">Player</th><th>Gm</th><th>Pins</th><th>Avg</th>'+(lyp?'<th class="ud">±</th><th>LY</th>':'')+'<th>Home</th><th>Away</th>'+(lg?'':'<th>Cup</th>')+'<th>Hand</th><th>Spr</th><th>Best</th><th>50+</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="note">'+cupsNote(lg)+' Avg = average score per match; Home / Away = average per league match at home / away'+(lg?'':'; Cup = average per cup match')+'; Hand = average per hand; 50+ = matches with a score of 50 or more. Sorted by average score.'+(BD.on?' Ranked: '+TOP_MIN+' or more matches. Below the line: fewer than '+TOP_MIN+'.':'')+(lyp?' LY = average at this point last season (after '+LY.n+' match'+(LY.n>1?'es':'')+'), ± = change.':'')+' Tap a name for that player’s seasons.</div>'+(live&&cur?'<button class="btn gold" data-act="avgimg">Averages image</button>':'')+'</div>';}
-  h+='<div class="card"><h2>Season sheet</h2><div class="small muted">The '+(lg?'league':'league and cup')+' averages sheet for '+esc(lbl)+', ready to print on one A4 page (landscape) or save as a PDF.</div><button class="btn gold" data-act="printsheet">Print season sheet</button></div>';
+  h+=tsH;
+  h+='<div class="card"><h2>Season sheet</h2><div class="small muted">The '+(lg?'league':'league and cup')+' averages sheet for '+esc(lbl)+', ready to print on one A4 page (landscape) or save as a PDF.</div><button class="btn gold" data-act="printsheet">'+(isAdmin()?'Print or email averages':'Print season sheet')+'</button></div>';
   return h+teamHistoryHTML()+recordsHTML();}
 
 function fxPlayed(f){var m=S.matches[f.id];return f.status==='played'||!!(m&&allDone(m));}
@@ -1679,11 +1693,12 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
     case 'season':S.ui.season=d.s===curSeason()?null:d.s;localSave();render();break;
     case 'cups':S.ui.cups=d.cv==='league'?'league':null;localSave();render();break;
     case 'phist':modal(playerHistory(d.id));break;
-    case 'printsheet':openPrintSheet(viewSeason(),true);break;
+    case 'printsheet':openPrintSheet(viewSeason(),!isAdmin());break; // v3.19: admins choose Print or Email on the sheet, so no automatic print dialog
     case 'avmail':avMailModal();break;
     case 'avmailgo':avMailPrepare();break;
     case 'avmailsend':avMailSend();break;
-    case 'doprint':try{window.print();}catch(e){toast('Use the browser\u2019s Print or Share \u2192 Print');}break;
+    case 'doprint':if(iosApp()){printViaShare();break;}try{window.print();}catch(e){toast('Use the browser\u2019s Print or Share \u2192 Print');}break;
+    case 'printshare':printShareGo();break;
     case 'closeprint':closePrint();break;
     case 'closeseason':closeSeasonModal();break;
     case 'closeseasonok':closeSeason();break;
@@ -2046,7 +2061,7 @@ function subsText(){var t=subsTable(),out='Lions subs (from '+fdate(subsFrom())+
   t.forEach(function(r){out+='\n'+fullName(player(r.pid))+': '+(r.owe?'owes £'+r.owe:'paid up')+' ('+r.paid+' of '+r.n+' nights paid)';});return out;}
 
 /* who can do what: every button is checked here, and the database checks again */
-var VIEW_ACTS={cups:1,season:1,phist:1,printsheet:1,doprint:1,closeprint:1,vdseen:1,clashmine:1,clashtheirs:1,close:1,choosefx:1,pickfx:1,allsets:1,avgimg:1,shareimg:1,draws:1,drawseen:1,fixchg:1,fixseen:1,feedrefresh:1,leagueimg:1,ltfull:1,imseen:1,copytext:1,sharetext:1,export:1,exportcopy:1,reset:1,resetok:1,fxf:1,signin:1,signup:1,signout:1,forgot:1,claim:1,newpw:1,pullall:1,acctmode:1};
+var VIEW_ACTS={cups:1,season:1,phist:1,printsheet:1,doprint:1,printshare:1,closeprint:1,vdseen:1,clashmine:1,clashtheirs:1,close:1,choosefx:1,pickfx:1,allsets:1,avgimg:1,shareimg:1,draws:1,drawseen:1,fixchg:1,fixseen:1,feedrefresh:1,leagueimg:1,ltfull:1,imseen:1,copytext:1,sharetext:1,export:1,exportcopy:1,reset:1,resetok:1,fxf:1,signin:1,signup:1,signout:1,forgot:1,claim:1,newpw:1,pullall:1,acctmode:1};
 var SCORE_ACTS={spare:1,nospare:1,vc:1,undo:1,cancelsel:1,skip:1,other:1,otherok:1};
 var EDIT_ACTS={clearteam:1,tput:1,addres:1,tclear:1,mput:1,mclear:1,mswap:1,start:1,takeover:1,stopscore:1,stopscoreok:1,lockm:1,oppnames:1,saveopp:1,sign:1,sigclear:1,sigsave:1,addplayer:1,saveplayer:1,leaguemark:1,sdstart:1,sdgo:1,sdmore:1,sdcancel:1,newplayer:1,savenp:1,nptoggle:1,leaguecard:1,sendleague:1,copyleague:1};
 var ADMIN_HIDE=['teamsheet','resimg','report','copyres','addfx','comps','bulkadd','editrule','addrule','savegeneral','importpaste','seedforce','subtick','lockin','unlockin'];

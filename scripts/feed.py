@@ -218,8 +218,8 @@ def lions_draws(key, img_file, secs):
     return out
 
 def table_positions(rows):
-    """League positions from the table sheet: {'asOf': text, 'pos': {team: position}}."""
-    as_of, pi, ni, pos = '', -1, -1, {}
+    """League positions from the table sheet: {'asOf': text, 'pos': {team: position}, 'played': {team: P}, 'round': most games played}."""
+    as_of, pi, ni, gi, pos, played = '', -1, -1, -1, {}, {}
     for row in rows:
         low = [c.strip().lower() for c in row]
         for c in row:
@@ -228,12 +228,34 @@ def table_positions(rows):
                 as_of = m.group(1).strip()
         if pi < 0 and 'pos' in low and ('name' in low or 'team' in low):
             pi = low.index('pos'); ni = low.index('name') if 'name' in low else low.index('team')
+            gi = low.index('p') if 'p' in low else -1
             continue
         if pi >= 0 and len(row) > max(pi, ni):
             p, n = row[pi].strip(), row[ni].strip()
             if p.isdigit() and n and 'vacant' not in n.lower() and n not in pos:
                 pos[n] = int(p)
-    return {'asOf': as_of, 'pos': pos} if as_of and pos else None
+                g = row[gi].strip() if 0 <= gi < len(row) else ''
+                if g.isdigit():
+                    played[n] = int(g)
+    if not (as_of and pos):
+        return None
+    return {'asOf': as_of, 'pos': pos, 'played': played, 'round': max(played.values()) if played else None}
+
+def pick_base(cur, prev_cur, prev_base):
+    """v3.19: the arrows compare with the FINAL table of the previous league round, kept until the next round's
+    first result appears. A round is the most games any team has played (P): corrections during the week don't
+    change it; the first result of the next round (a midweek game or Friday night) raises it by one. At that moment
+    the last table we saw (the previous round's final, corrections and all) becomes the reference."""
+    r, pr = cur.get('round'), (prev_cur or {}).get('round')
+    if r is None or prev_cur is None:
+        return prev_base
+    if pr is None:            # first run with round tracking: keep the existing reference
+        return prev_base
+    if r > pr:                # next round has started: last week's final table is the new reference
+        return prev_cur
+    if r < pr - 1:            # games played went right down: a new season, start again
+        return None
+    return prev_base          # same round (corrections, other results that week): keep the reference
 
 def main(out_path, prev_path=None):
     out = {'ok': True, 'at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S+00:00'), 'errors': []}
@@ -339,13 +361,12 @@ def main(out_path, prev_path=None):
     # ---- our own position changes (+/-) since the last "As of" table ----
     cur = table_positions((out.get('table') or {}).get('rows', []))
     if cur:
-        pc = prev.get('posCur')
-        base = pc if (pc and pc.get('asOf') != cur['asOf']) else prev.get('posBase')
+        base = pick_base(cur, prev.get('posCur'), prev.get('posBase'))
         out['posCur'] = cur
         if base:
             out['posBase'] = base
             out['move'] = {n: base['pos'][n] - p for n, p in cur['pos'].items() if n in base['pos']}
-        print('positions as of', cur['asOf'], '- changes:', out.get('move', 'no earlier table yet'))
+        print('positions as of', cur['asOf'], '(round', str(cur.get('round')) + ') v reference', (base or {}).get('asOf'), '(round', str((base or {}).get('round')) + ') - changes:', out.get('move', 'no earlier table yet'))
 
     # league site down: keep the last good copy, marked stale
     if 'table' not in out and prev_path and os.path.exists(prev_path):

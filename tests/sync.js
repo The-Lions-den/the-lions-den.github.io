@@ -475,6 +475,10 @@ const t=A.d.getElementById('mbox').textContent;ok(A.has('#mbox .sigsum')&&/Total
    ok(o.some(t=>/Andy Nancollis · andy@lions\.test/.test(t))&&o.some(t=>/chris@lions\.test/.test(t))&&o[o.length-1]==='Another address…'&&A.d.getElementById('avPdf').checked&&A.d.getElementById('avXls').checked,'email list from sign-ins, PDF and Excel ticked: '+o.join(' | '));
    ok(A.d.getElementById('avTo').value==='andy@lions.test','defaults to the sender');A.click('#mbox [data-act="close"]');A.click('[data-act="closeprint"]');
    const vr=await V.w.__c.rpc('member_emails');ok(!(vr.data||[]).length,'viewer gets no emails from member_emails');}
+  // v3.19 Statistics: player averages first; print sheet keeps the 3-match line
+  {A.go('averages');const hs=[...A.d.querySelectorAll('#view .card h2')].map(x=>x.textContent);ok(/^Player averages/.test(hs[0])&&hs.indexOf('Team stats')>hs.indexOf('Player averages'),'Statistics: player averages first, then team stats: '+hs.join(' | '));
+   A.click('[data-act="printsheet"]');const band=A.d.querySelector('#printv tr.band'),rows=[...A.d.querySelectorAll('#printv table.ps tbody tr')],bi=rows.indexOf(band&&band.closest('tr'));
+   const g=r=>+r.querySelectorAll('td')[1+A.H.S().fixtures.length*0].textContent;ok(!band||(/FEWER THAN 3 GAMES/.test(band.textContent)&&rows.slice(bi+1).some(r=>r.classList.contains('low'))),'print sheet: players under 3 games below the FEWER THAN 3 GAMES line'+(band?'':' (none this season)'));A.click('[data-act="closeprint"]');}
   // v3.18 test match: Andy (p10) only, never synced, never counted
   {A.go('more');ok(/Test match/.test(A.d.getElementById('view').textContent),'Test match on More for Andy');C.go('more');ok(!/Test match/.test(C.d.getElementById('view').textContent)&&!C.H.tabAllowed('testmatch'),'no Test match for other logins');
    const av0=JSON.stringify(A.H.averages()),ts0=JSON.stringify(A.H.teamStats()),bk0=Object.keys(B.docs).length;
