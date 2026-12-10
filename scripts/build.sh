@@ -25,13 +25,45 @@ if [ -z "${SKIP_TESTS:-}" ]; then
   echo "tests: $(echo "$OUT" | grep -c '^PASS') checks pass"
 fi
 
-# 3. bump the app version (sw.js cache name lions-den-vA-B -> vA-(B+1))
+# 3. version checks and bump. Versions are vMAJOR.NN (two-digit build number: v4.01, v4.02 ... v4.09, v4.10),
+#    so a new number can never read like an older one (v3.20 looked like v3.2).
+#    The release list is the commit history: every build commit starts "vX.YY: ". (Tags can't be pushed from Claude's sessions.)
+git fetch -q origin
+RELS=$(git log origin/main --format='%H %s' | grep -E '^[0-9a-f]+ v[0-9]+\.[0-9]+: ' | awk '{print $1, substr($2,1,length($2)-1)}')
 CUR=$(grep -o "lions-den-v[0-9]*-[0-9]*" app/sw.js | head -1)
-MAJ=$(echo "$CUR" | sed 's/lions-den-v\([0-9]*\)-.*/\1/'); MIN=$(echo "$CUR" | sed 's/.*-\([0-9]*\)$/\1/')
-NEW="lions-den-v$MAJ-$((MIN+1))"; VER="v$MAJ.$((MIN+1))"
-# start a new major version with: VERSION=4.0 scripts/build.sh "..."
-if [ -n "${VERSION:-}" ]; then VER="v$VERSION"; NEW="lions-den-v${VERSION/./-}"; fi
-sed -i "s/$CUR/$NEW/" app/sw.js; echo "version: $CUR -> $NEW"
+MAJ=$(echo "$CUR" | sed 's/lions-den-v\([0-9]*\)-.*/\1/'); MINS=$(echo "$CUR" | sed 's/.*-\([0-9]*\)$/\1/'); MIN=$((10#$MINS))
+LAST=$(echo "$RELS" | head -1 | awk '{print $2}'); LASTSHA=$(echo "$RELS" | head -1 | awk '{print $1}')
+# 3a. this copy must contain the last release (stops a stale copy taking the app back to an older version)
+if [ -n "$LAST" ]; then
+  git merge-base --is-ancestor "$LASTSHA" HEAD || { echo "!! this copy doesn't contain the last release $LAST - it is older than the live app. Nothing pushed."; exit 1; }
+  [ "v$MAJ.$MINS" = "$LAST" ] || { echo "!! this copy says v$MAJ.$MINS but the last release is $LAST - it may be an older copy of the app (or the version was edited by hand). Nothing pushed."; exit 1; }
+fi
+if [ ${#MINS} -lt 2 ] || [ "$MAJ" -lt 4 ]; then NMAJ=$((MAJ+1)); NMIN=1; else NMAJ=$MAJ; NMIN=$((MIN+1)); fi
+# start a new major version with: VERSION=5.01 scripts/build.sh "..."
+if [ -n "${VERSION:-}" ]; then NMAJ=${VERSION%%.*}; NMIN=$((10#${VERSION#*.})); fi
+[ "$NMIN" -le 99 ] || { echo "!! build 99 reached - start the next major: VERSION=$((NMAJ+1)).01 scripts/build.sh \"...\""; exit 1; }
+NMINS=$(printf %02d "$NMIN"); VER="v$NMAJ.$NMINS"; NEW="lions-den-v$NMAJ-$NMINS"
+# 3b. the new number must be higher than every earlier release, read as a version and as a decimal (so no 3.2 / 3.20 clash)
+python3 - "$VER" $(echo "$RELS" | awk '{print $2}') <<'PY' || { echo "!! $VER is not higher than every earlier version - nothing pushed"; exit 1; }
+import sys
+new=sys.argv[1][1:]; old=[t[1:] for t in sys.argv[2:]]
+key=lambda v:tuple(int(x) for x in v.split('.'))
+bad=[o for o in old if key(o)>=key(new) or float(o)>=float(new)]
+if bad: print('   clashes with:',', '.join('v'+b for b in bad)); sys.exit(1)
+PY
+# 3c. revert guard: warn about big removals from the app since the last release; stop above the limit unless ALLOW_BIG_CHANGE=1
+if [ -n "$LAST" ]; then
+  DEL=$(git diff --numstat "$LASTSHA" -- app/index.html | awk '{print $2}'); DEL=${DEL:-0}
+  GONE=$(comm -23 <(git show "$LASTSHA:app/index.html" | grep -o 'function [A-Za-z0-9_]*' | sort -u) <(grep -o 'function [A-Za-z0-9_]*' app/index.html | sort -u) | sed 's/function //' | tr '\n' ' ')
+  NGONE=$(echo $GONE | wc -w)
+  echo "since $LAST: $DEL lines removed from the app${GONE:+, functions gone: $GONE}"
+  if { [ "$DEL" -gt 200 ] || [ "$NGONE" -gt 5 ]; } && [ -z "${ALLOW_BIG_CHANGE:-}" ]; then
+    echo "!! big removal since $LAST - check this isn't an old copy. If it's meant, run again with ALLOW_BIG_CHANGE=1. Nothing pushed."; exit 1; fi
+fi
+sed -i "s/$CUR/$NEW/" app/sw.js
+sed -i "s/^var APP_VERSION='[^']*',APP_BUILT='[^']*';/var APP_VERSION='$VER',APP_BUILT='$(date +'%-d %b %Y')';/" app/index.html
+grep -q "APP_VERSION='$VER'" app/index.html || { echo "!! couldn't stamp the version in app/index.html"; exit 1; }
+echo "version: $CUR -> $NEW ($VER)"
 
 # 4. commit and push
 TRAIL="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"

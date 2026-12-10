@@ -1120,6 +1120,8 @@ function vMore(){var r=myRole(),items=SY.session?[['account','Signed in',roleLab
 
 /* ---------------- About the app (edit the wording here) ---------------- */
 /* roles: 'all' = everyone, 'scorer' = scorers and admins, 'admin' = admins only */
+/* Release version: stamped by scripts/build.sh at every build (never edit by hand). */
+var APP_VERSION='v4.01',APP_BUILT='10 Dec 2026';
 var ABOUT={
   intro:'Our own Lions app: live scores, fixtures, the league table and everyone’s averages, all in one place. Add it to your phone like an app, or visit it as a website on any computer.',
   install:'On your phone, open the-lions-den.com and tap Share → Add to Home Screen (iPhone) or ⋮ → Add to Home screen (Android). No sign-in needed to view.',
@@ -1180,7 +1182,7 @@ function vAbout(){var news=ABOUT.news.filter(function(n){return aboutSees(n[2]);
   if(news.length)h+='<div class="sec">What’s new</div><div class="card list about">'+news.map(function(n){return '<div><div><b>'+esc(n[0])+'</b> <span class="small muted">'+esc(n[1])+'</span><div>'+esc(n[3])+'</div></div></div>';}).join('')+'</div>';
   ABOUT.sections.filter(function(x){return aboutSees(x[0]);}).forEach(function(x){
     h+='<div class="sec">'+esc(x[1])+'</div><div class="card list about">'+x[2].map(function(i){return '<div><div><span class="aico">'+i[0]+'</span>'+(i[1]?'<b>'+esc(i[1])+'</b> – ':'')+esc(i[2])+'</div></div>';}).join('')+'</div>';});
-  return h+'<div class="card small muted">'+esc(ABOUT.outro)+'</div>';}
+  return h+'<div class="card small muted">'+esc(ABOUT.outro)+'<div style="margin-top:8px">Version <b>'+esc(APP_VERSION)+'</b> \u00b7 '+esc(APP_BUILT)+'</div></div>';}
 function tabAllowed(t){var r=myRole();if(t==='testmatch')return isTester();if(['subs','settings','backup'].indexOf(t)>-1)return r==='admin';if(t==='rules')return r!=='viewer';return true;}
 
 function haTxt(g,p){return g?(p/g).toFixed(2):'\u2013';}
@@ -1197,9 +1199,8 @@ function vAverages(){var sid=viewSeason(),live=isLiveSeason(sid),lg=!cupsOn(),a=
   if(!a.length)h+='<div class="card">No completed '+(lg?'League':'League or Cup')+' matches '+(cur?'yet':'in '+esc(lbl))+'.</div>';
   else{var BD=bands(a,sid),lyp=LY&&LY.b.pp,ncol=10+(lg?0:1)+(lyp?2:0),row=function(x,i,lo){var w=lyp&&lyp[x.pid];return '<tr'+(lo?' class="low"':'')+'><td class="n"><button class="plink" data-act="phist" data-id="'+esc(x.pid)+'">'+(lo?'\u2013 ':(i+1)+'. ')+esc(pnm(x.pid))+'</button></td><td>'+x.games+'</td><td>'+(x.pinsAll!=null?x.pinsAll:x.pins)+'</td><td class="t">'+x.avgGame.toFixed(2)+(lyp?upDown(x.avgGame,w&&w.avg,2)+'</td><td>'+(w?f2(w.avg):'\u2013'):'')+'</td><td>'+haTxt(x.hg,x.hp)+'</td><td>'+haTxt(x.ag,x.ap)+'</td>'+(lg?'':'<td>'+haTxt(x.cg,x.cp)+'</td>')+'<td>'+(live?x.avgHand.toFixed(2):'\u2013')+'</td><td>'+(x.spares==null?'\u2013':x.spares)+'</td><td>'+x.high+'</td><td>'+(x.f50||0)+'</td></tr>';};
     var rows=BD.main.map(function(x,i){return row(x,i,false);}).join('')+(BD.low.length?'<tr class="band"><td class="n">Fewer than '+TOP_MIN+' matches</td><td colspan="'+(ncol-1)+'"></td></tr>'+BD.low.map(function(x){return row(x,0,true);}).join(''):'');
-    h+='<div class="card"><h2>Player averages</h2><div class="tscroll"><table class="avg"><thead><tr><th class="n">Player</th><th>Gm</th><th>Pins</th><th>Avg</th>'+(lyp?'<th class="ud">±</th><th>LY</th>':'')+'<th>Home</th><th>Away</th>'+(lg?'':'<th>Cup</th>')+'<th>Hand</th><th>Spr</th><th>Best</th><th>50+</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="note">'+cupsNote(lg)+' Avg = average score per match; Home / Away = average per league match at home / away'+(lg?'':'; Cup = average per cup match')+'; Hand = average per hand; 50+ = matches with a score of 50 or more. Sorted by average score.'+(BD.on?' Ranked: '+TOP_MIN+' or more matches. Below the line: fewer than '+TOP_MIN+'.':'')+(lyp?' LY = average at this point last season (after '+LY.n+' match'+(LY.n>1?'es':'')+'), ± = change.':'')+' Tap a name for that player’s seasons.</div>'+(live&&cur?'<button class="btn gold" data-act="avgimg">Averages image</button>':'')+'</div>';}
+    h+='<div class="card"><h2>Player averages</h2><div class="tscroll"><table class="avg"><thead><tr><th class="n">Player</th><th>Gm</th><th>Pins</th><th>Avg</th>'+(lyp?'<th class="ud">±</th><th>LY</th>':'')+'<th>Home</th><th>Away</th>'+(lg?'':'<th>Cup</th>')+'<th>Hand</th><th>Spr</th><th>Best</th><th>50+</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="note">'+cupsNote(lg)+' Avg = average score per match; Home / Away = average per league match at home / away'+(lg?'':'; Cup = average per cup match')+'; Hand = average per hand; 50+ = matches with a score of 50 or more. Sorted by average score.'+(BD.on?' Ranked: '+TOP_MIN+' or more matches. Below the line: fewer than '+TOP_MIN+'.':'')+(lyp?' LY = average at this point last season (after '+LY.n+' match'+(LY.n>1?'es':'')+'), ± = change.':'')+' Tap a name for that player’s seasons.</div>'+(live&&cur?'<button class="btn gold" data-act="avgimg">Averages image</button>':'')+'<button class="btn gold" data-act="printsheet">'+(isAdmin()?'Print or email averages':'Print season sheet')+'</button></div>';} /* v4.01: print button moved into Player averages (Season sheet card removed) */
   h+=tsH;
-  h+='<div class="card"><h2>Season sheet</h2><div class="small muted">The '+(lg?'league':'league and cup')+' averages sheet for '+esc(lbl)+', ready to print on one A4 page (landscape) or save as a PDF.</div><button class="btn gold" data-act="printsheet">'+(isAdmin()?'Print or email averages':'Print season sheet')+'</button></div>';
   return h+teamHistoryHTML()+recordsHTML();}
 
 function fxPlayed(f){var m=S.matches[f.id];return f.status==='played'||!!(m&&allDone(m));}
