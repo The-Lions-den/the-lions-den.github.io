@@ -159,6 +159,8 @@ table.avg tr.band td{border-top:2px dashed var(--gold);padding:5px 6px 3px;font-
 .k:active{background:var(--line)}
 .k.fn{font-size:14px}
 .k.sp{border:2px solid var(--gold);color:var(--gold);background:none}
+.hint.kph{display:flex;justify-content:space-between;align-items:center;gap:10px}.hint.kph>span:last-child{white-space:nowrap;font-weight:800;font-size:22px;line-height:18px}
+.k:disabled{opacity:.3}.k.nil{visibility:hidden}
 .k.gold{background:var(--gold);color:var(--navy)}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 th{font-size:11px;font-weight:600;letter-spacing:.8px;color:var(--muted);text-transform:uppercase;padding:2px 0 6px}
@@ -474,14 +476,39 @@ function sdTableHTML(m,ed){var sd=m.sd,cols=sdCols(m),fin=!!sd.final,s=sdState(m
   if(s.level&&!fin&&canEdit()&&!isLocked(m))h+='<button class="btn gold" data-act="sdmore">Play another hand</button>';
   if(canEdit()&&!isLocked(m)&&!sdAny(m))h+='<button class="btn ghost sm" data-act="sdcancel">Cancel sudden death</button>';
   return h+'</div>';}
+/* v3.20: spare keypad in pages so it takes less room: 9-18 + "19+", then 19-27 + back. Front Pin (spares from 1) also has a 1-8 page. */
+function sparePages(r){var lo=r.spareMin,hi=r.spareMax,P=[],a=Math.max(9,lo);
+  if(a<=18&&hi>=a)P.push({id:'mid',a:a,b:Math.min(18,hi)});if(hi>=19)P.push({id:'hi',a:Math.max(19,lo),b:hi});return P;}
+/* v3.20 keypad: always 3 rows of 5. Rows 1-2 pick a number, row 3 is only for function keys.
+   Normal: V/C(0) 1-9 / Spare Other Undo Next. League spare: 9-18 / 19+ Cancel; 19+: 19-27 / Cancel.
+   Front Pin (spares from 1): Spare turns 1-9 into spare keys / 10+ Cancel; 10+: 10-18 / 19+ Cancel. */
+var KNIL='<span class="k nil"></span>';
+function padRows(nums,fns){var h='<div class="pad">'+nums.join('');for(var i=nums.length;i<10;i++)h+=KNIL;h+=fns.join('');for(var j=fns.length;j<5;j++)h+=KNIL;return h+'</div>';}
+function keyPad(r,cu){var selV=cu&&cu.sp?cu.v:null,lowOnKeys=r.spareMin<9;
+  if(T.spare&&(!lowOnKeys||T.spPage||(selV!=null&&selV>=10)))return sparePad(r,selV);
+  var sm=T.spare,plain=cu&&!cu.sp&&!cu.vc,N=[];
+  if(sm){N.push('<button class="k fn" disabled>V/C</button>');
+    for(var j=1;j<=9;j++){var ok=j>=r.spareMin&&j<=r.spareMax;N.push('<button class="k sp'+(selV===j?' cur':'')+'"'+(ok?' data-sp="'+j+'"':' disabled')+'>'+j+'</button>');}
+    return padRows(N,['<button class="k fn gold" data-act="sppage" data-pg="mid">10+</button>','<button class="k fn" data-act="nospare">Cancel</button>']);}
+  N.push('<button class="k fn'+(cu&&(cu.vc||(plain&&cu.v===0))?' cur':'')+'" data-act="vc">V/C</button>');
+  for(var k=1;k<=9;k++)N.push('<button class="k'+(plain&&cu.v===k?' cur':'')+'" data-v="'+k+'">'+k+'</button>');
+  return padRows(N,['<button class="k fn gold'+(cu&&cu.sp?' cur':'')+'" data-act="spare">Spare</button>','<button class="k fn'+(plain&&cu.v>9?' cur':'')+'" data-act="other">Other</button>','<button class="k fn" data-act="undo">Undo</button>','<button class="k fn" data-act="skip">Next ›</button>']);}
+function sparePad(r,selV){var P=sparePages(r),pg=null;
+  if(T.spPage)P.forEach(function(x){if(x.id===T.spPage)pg=x;});
+  if(!pg&&selV!=null)P.forEach(function(x){if(selV>=x.a&&selV<=x.b)pg=x;});
+  if(!pg)pg=P[0];
+  var next=P[P.indexOf(pg)+1],N=[],F=[];
+  for(var i=pg.a;i<=pg.b;i++)N.push('<button class="k sp'+(selV===i?' cur':'')+'" data-sp="'+i+'">'+i+'</button>');
+  if(next)F.push('<button class="k fn gold" data-act="sppage" data-pg="'+next.id+'">'+next.a+'+</button>');
+  F.push('<button class="k fn" data-act="nospare">Cancel</button>');
+  return padRows(N,F);}
+/* v3.20: hint line; while marking a spare "Spare!" sits on the right of it (saves a line) */
+function kpHint(t){return T.spare?'<div class="hint kph"><span>'+esc(t)+'</span><span class="gold">Spare!</span></div>':'<div class="hint">'+esc(t)+'</div>';}
 function sdKeypad(m,st,r){var cur=sdCell(m,st.t,st.i,st.h),fin=m.sd.final,ch=T.sel&&T.sel.sd;
   var h='<div class="card now kpc"><div class="small muted">'+(fin?'5th set · Hand <b class="gold">'+(st.h+1)+'</b>':'Sudden death · Round <b class="gold">'+(st.h+1)+'</b>')+' · '+(st.t==='L'?'Lions':esc(oppTeam(m)))+' #'+(st.i+1)+'</div><div class="who">'+esc(sdName(m,st.t,st.i,'live'))+'</div>'+
     (ch?'<div class="chg">Changing: <b>'+(cur?esc(cellText(cur)):'–')+'</b> → ?</div><div class="small muted"><button class="gold" style="text-decoration:underline;min-height:40px" data-act="cancelsel">Cancel, back to next turn</button></div>':'')+
-    '<div class="hint">'+esc(sdHint(m,st))+'</div>';
-  if(T.spare){h+='<div class="between" style="margin-top:12px"><span class="gold" style="font-weight:600">Spare! Hand total?</span><button class="muted" style="text-decoration:underline;min-height:40px" data-act="nospare">Cancel</button></div><div class="pad">';
-    for(var i=r.spareMin;i<=r.spareMax;i++)h+='<button class="k sp'+(ch&&cur&&cur.sp&&cur.v===i?' cur':'')+'" data-sp="'+i+'">'+i+'</button>';h+='</div>';}
-  else{var cu=ch&&cur?cur:null,plain=cu&&!cu.sp&&!cu.vc;h+='<div class="pad">';for(var j=0;j<=9;j++)h+='<button class="k'+(plain&&cu.v===j?' cur':'')+'" data-v="'+j+'">'+j+'</button>';
-    h+='<button class="k fn gold'+(cu&&cu.sp?' cur':'')+'" data-act="spare">Spare</button><button class="k fn'+(cu&&cu.vc?' cur':'')+'" data-act="vc">V/C</button><button class="k fn'+(plain&&cu.v>9?' cur':'')+'" data-act="other">Other</button><button class="k fn" data-act="undo">Undo</button><button class="k fn" data-act="skip">Next ›</button></div>';}
+    kpHint(sdHint(m,st));
+  h+=keyPad(r,ch&&cur?cur:null);
   return h+'</div>';}
 function sdPickModal(){var f=curFx(),m=curMatch(),fin=isFinalFx(f);var col=function(t){var nm=t==='L'?'Lions':oppTeam(m),q='';
     for(var p=0;p<mP(m);p++){if(isLS(m,t,p))continue;if(t==='L'&&!m.lineup[p])continue;var on=p>=mP(m)-3;
@@ -1044,11 +1071,8 @@ function vScore0(){var f=curFx();if(!f)return '<div class="card">Choose a fixtur
   if(!canScore(m)){h=watchCard(m,tg,s0)+h+setTable(m,s0,LV)+asb;if(T.allsets){for(var s3=0;s3<r.sets;s3++)if(s3!==s0)h+=setTable(m,s3,LV);}return h;}
   h+='<div class="card now kpc"><div class="small muted">Set <b class="gold">'+(s0+1)+'</b> · Hand <b class="gold">'+(tg.h+1)+'</b> · '+(tg.t==='L'?'Lions':esc(oppTeam(m)))+' #'+(tg.p+1)+(tg.p===mP(m)-1?' · <b class="gold">Anchor</b>':'')+'</div><div class="who">'+esc(slotName(m,tg.t,tg.p,'live'))+'</div>'+
     (T.sel?'<div class="chg">Changing hand '+(tg.h+1)+': <b>'+(cur?esc(cellText(cur)):'–')+'</b> → ?</div><div class="small muted"><button class="gold" style="text-decoration:underline;min-height:40px" data-act="cancelsel">Cancel, back to next turn</button></div>':'')+
-    '<div class="hint">'+esc(chaseHint(m,tg))+'</div>';
-  if(T.spare){h+='<div class="between" style="margin-top:12px"><span class="gold" style="font-weight:600">Spare! Hand total?</span><button class="muted" style="text-decoration:underline;min-height:40px" data-act="nospare">Cancel</button></div><div class="pad">';
-    for(var i=r.spareMin;i<=r.spareMax;i++)h+='<button class="k sp'+(T.sel&&cur&&cur.sp&&cur.v===i?' cur':'')+'" data-sp="'+i+'">'+i+'</button>';h+='</div>';}
-  else{var cu=T.sel&&cur?cur:null,plain=cu&&!cu.sp&&!cu.vc;h+='<div class="pad">';for(var j=0;j<=9;j++)h+='<button class="k'+(plain&&cu.v===j?' cur':'')+'" data-v="'+j+'">'+j+'</button>';
-    h+='<button class="k fn gold'+(cu&&cu.sp?' cur':'')+'" data-act="spare">Spare</button><button class="k fn'+(cu&&cu.vc?' cur':'')+'" data-act="vc">V/C</button><button class="k fn'+(plain&&cu.v>9?' cur':'')+'" data-act="other">Other</button><button class="k fn" data-act="undo">Undo</button><button class="k fn" data-act="skip">Next ›</button></div>';}
+    kpHint(chaseHint(m,tg));
+  h+=keyPad(r,T.sel&&cur?cur:null);
   h+='</div>'+setTable(m,s0,LV);
   h+=asb;
   if(T.allsets){for(var s2=0;s2<r.sets;s2++)if(s2!==s0)h+=setTable(m,s2,LV);}
@@ -1758,8 +1782,9 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
     case 'testexit':T.asViewer=false;S.ui.fx=null;S.ui.tab='more';save();render();window.scrollTo(0,0);break;
     case 'tview':T.asViewer=d.v2==='1';render();break;
     case 'start':var nm=newMatch(S,f.id),om=S.matches[f.id];if(om&&hasHands(om))break;nm.lineup=selFor(f.id).lineup.slice();if(om&&om.opp&&om.opp.length===nm.opp.length)nm.opp=om.opp.slice();nm.scorer=meTag();S.matches[f.id]=nm;T.sel=null;save();render();break;
-    case 'spare':T.spare=true;render();break;
-    case 'nospare':T.spare=false;render();break;
+    case 'spare':T.spare=true;T.spPage=null;render();break;
+    case 'nospare':T.spare=false;T.spPage=null;render();break;
+    case 'sppage':T.spPage=d.pg;render();break;
     case 'vc':enter(0,false,true);break;
     case 'undo':undo();break;
     case 'cancelsel':T.sel=null;render();break;
@@ -2062,10 +2087,10 @@ function subsText(){var t=subsTable(),out='Lions subs (from '+fdate(subsFrom())+
 
 /* who can do what: every button is checked here, and the database checks again */
 var VIEW_ACTS={cups:1,season:1,phist:1,printsheet:1,doprint:1,printshare:1,closeprint:1,vdseen:1,clashmine:1,clashtheirs:1,close:1,choosefx:1,pickfx:1,allsets:1,avgimg:1,shareimg:1,draws:1,drawseen:1,fixchg:1,fixseen:1,feedrefresh:1,leagueimg:1,ltfull:1,imseen:1,copytext:1,sharetext:1,export:1,exportcopy:1,reset:1,resetok:1,fxf:1,signin:1,signup:1,signout:1,forgot:1,claim:1,newpw:1,pullall:1,acctmode:1};
-var SCORE_ACTS={spare:1,nospare:1,vc:1,undo:1,cancelsel:1,skip:1,other:1,otherok:1};
+var SCORE_ACTS={spare:1,nospare:1,sppage:1,vc:1,undo:1,cancelsel:1,skip:1,other:1,otherok:1};
 var EDIT_ACTS={clearteam:1,tput:1,addres:1,tclear:1,mput:1,mclear:1,mswap:1,start:1,takeover:1,stopscore:1,stopscoreok:1,lockm:1,oppnames:1,saveopp:1,sign:1,sigclear:1,sigsave:1,addplayer:1,saveplayer:1,leaguemark:1,sdstart:1,sdgo:1,sdmore:1,sdcancel:1,newplayer:1,savenp:1,nptoggle:1,leaguecard:1,sendleague:1,copyleague:1};
 var ADMIN_HIDE=['teamsheet','resimg','report','copyres','addfx','comps','bulkadd','editrule','addrule','savegeneral','importpaste','seedforce','subtick','lockin','unlockin'];
-function lockBlocked(d){return !!(d.cell||d.sdcell||d.name||d.tw||['sdstart','sdgo','sdmore','sdcancel'].indexOf(d.act)>-1||d.v!==undefined||d.sp!==undefined||['spare','nospare','vc','undo','skip','other','otherok','oppnames','saveopp','mput','mclear','mswap','newplayer','savenp','nptoggle','takeover','stopscore','stopscoreok'].indexOf(d.act)>-1);}
+function lockBlocked(d){return !!(d.cell||d.sdcell||d.name||d.tw||['sdstart','sdgo','sdmore','sdcancel'].indexOf(d.act)>-1||d.v!==undefined||d.sp!==undefined||['spare','nospare','sppage','vc','undo','skip','other','otherok','oppnames','saveopp','mput','mclear','mswap','newplayer','savenp','nptoggle','takeover','stopscore','stopscoreok'].indexOf(d.act)>-1);}
 function needFor(d){if(d.tab)return 'view';if(d.v!==undefined||d.sp!==undefined||d.cell||d.sdcell)return 'score';
   if((d.slot!==undefined&&!d.act)||d.name||d.tw)return 'edit';if(d.av||d.req!==undefined||d.nick)return 'admin';
   var a=d.act;if(!a||VIEW_ACTS[a])return 'view';if(SCORE_ACTS[a])return 'score';if(EDIT_ACTS[a])return 'edit';return 'admin';}
