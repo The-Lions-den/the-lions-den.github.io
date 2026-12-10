@@ -97,6 +97,7 @@ table.ps{width:281mm;table-layout:fixed;border-collapse:collapse;font-size:7.5pt
 table.ps th,table.ps td{border:0.6pt solid #000;padding:0 .5px;text-align:center;height:5mm;white-space:nowrap;overflow:hidden;font-weight:400;color:#000;font-size:7.5pt;letter-spacing:0;text-transform:none;line-height:1;font-family:Arial,Helvetica,sans-serif;background:#fff}
 table.ps tr.ft td{font-size:6.5pt;letter-spacing:-.2px}
 table.ps .nm{text-align:left;padding-left:1.5mm}
+table.ps .pos{text-align:center}
 table.ps .b{font-weight:700}
 table.ps th.ha{font-weight:700;height:4mm}
 table.ps th.blank{border:0}
@@ -128,6 +129,11 @@ table.avg tr.band td{border-top:2px dashed var(--gold);padding:5px 6px 3px;font-
 .chip{display:inline-block;padding:3px 9px;border-radius:12px;background:var(--row);font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
 .chip.g{background:var(--gold);color:var(--navy)}
 .chip.o{border:1.5px solid var(--gold);color:var(--gold);background:none}
+.stboxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stbig{font-family:Oswald,sans-serif;font-size:34px;color:var(--gold);line-height:1.1}
+.stlist{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}.strow{display:flex;align-items:center;gap:8px;font-size:14px}.stlab{width:7.5em;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sttrack{flex:1;height:10px;background:var(--row);border-radius:5px;overflow:hidden}.stbar{height:100%;background:var(--gold);border-radius:5px}.stnum{min-width:4.2em;text-align:right;font-variant-numeric:tabular-nums}
+.vbars{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:8px}.vbars.sm{height:60px}.vb{flex:1;height:100%;display:flex;align-items:flex-end;background:var(--row);border-radius:2px}.vb>div{width:100%;background:#7E90B8;border-radius:2px;min-height:1px}.vb.fri>div{background:var(--gold)}
+.vlab{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
 .seg{display:inline-grid;grid-auto-flow:column;gap:4px;background:var(--row);border-radius:10px;padding:3px}
 .seg button{min-width:40px;min-height:40px;border-radius:8px;font-weight:700;font-size:14px;color:var(--muted);padding:0 8px}
 .seg button.on{background:var(--gold);color:var(--navy)}
@@ -681,19 +687,19 @@ function seasonTeamStats(id,lg){if(isLiveSeason(id))return teamStats(id,lg);retu
 /* ---- printable season sheet (copy of Andy Evans' LIONS LEAGUE (& CUP) AVERAGES) ---- */
 function f2(n){return n==null?'':Number(n).toFixed(2);}
 function sheetHTML(id){var sh=SV(id),M=sh.matches,P=sh.players,t=sh.totals,nM=Math.max(M.length,1),cup=M.some(function(x){return x.cup;});
-  var nameW=24,totW=cup?[8,9,10,10,10,10,8,9]:[8,9,10,10,10,8,9],tw=totW.reduce(function(a,b){return a+b;},0),mW=Math.max(4,(281-nameW-tw)/nM),nT=totW.length;
-  var col='<colgroup><col style="width:'+nameW+'mm">'+M.map(function(){return '<col style="width:'+mW.toFixed(2)+'mm">';}).join('')+totW.map(function(w){return '<col style="width:'+w+'mm">';}).join('')+'</colgroup>';
+  var posW=AV_POSW,nameW=24,totW=cup?[8,9,10,10,10,10,8,9]:[8,9,10,10,10,8,9],tw=totW.reduce(function(a,b){return a+b;},0),mW=Math.max(4,(281-posW-nameW-tw)/nM),nT=totW.length;
+  var col='<colgroup><col style="width:'+posW+'mm"><col style="width:'+nameW+'mm">'+M.map(function(){return '<col style="width:'+mW.toFixed(2)+'mm">';}).join('')+totW.map(function(w){return '<col style="width:'+w+'mm">';}).join('')+'</colgroup>';
   var rot=function(t,b){return '<th class="rot'+(b?' b':'')+'"><div>'+esc(t)+'</div></th>';},asOf=fdate(today(),true);
   var h='<div class="ps-title">'+(cup?'LIONS LEAGUE &amp; CUP AVERAGES':'LIONS LEAGUE AVERAGES')+'</div><div class="ps-sub">'+esc(seasonLabel(id))+(isLiveSeason(id)&&id===curSeason()?' · as of '+esc(asOf):' · final')+(cup?' · C = cup match':'')+'</div>';
-  h+='<table class="ps">'+col+'<thead><tr><th></th>'+M.map(function(x){return '<th class="ha">'+(x.cup?'C':x.home?'H':'A')+'</th>';}).join('')+'<th colspan="'+nT+'" class="blank"></th></tr>';
-  h+='<tr><th class="nm">NAME</th>'+M.map(function(x){return rot(String(x.opp).toUpperCase());}).join('')+rot('GAMES PLAYED',1)+rot('TOTAL PINS')+rot('HOME AVERAGE')+rot('AWAY AVERAGE')+(cup?rot('CUP AVERAGE'):'')+rot('AVERAGE',1)+rot('SPARES')+rot('GAMES 50 & OVER')+'</tr></thead><tbody>';
+  h+='<table class="ps">'+col+'<thead><tr><th></th><th></th>'+M.map(function(x){return '<th class="ha">'+(x.cup?'C':x.home?'H':'A')+'</th>';}).join('')+'<th colspan="'+nT+'" class="blank"></th></tr>';
+  h+='<tr><th class="pos">POS</th><th class="nm">NAME</th>'+M.map(function(x){return rot(String(x.opp).toUpperCase());}).join('')+rot('GAMES PLAYED',1)+rot('TOTAL PINS')+rot('HOME AVERAGE')+rot('AWAY AVERAGE')+(cup?rot('CUP AVERAGE'):'')+rot('AVERAGE',1)+rot('SPARES')+rot('GAMES 50 & OVER')+'</tr></thead><tbody>';
   var BD=bands(P,id),PL=BD.main.concat(BD.low); // v3.19: 3-match line, as on Statistics
-  PL.forEach(function(r,ri){if(BD.low.length&&ri===BD.main.length)h+='<tr class="band"><td colspan="'+(1+nM+nT)+'">FEWER THAN '+TOP_MIN+' GAMES</td></tr>';h+='<tr'+(ri>=BD.main.length?' class="low"':'')+'><td class="nm">'+esc(r.name)+'</td>'+r.scores.map(function(v){return '<td>'+(v==null?'':v)+'</td>';}).join('')+
+  PL.forEach(function(r,ri){if(BD.low.length&&ri===BD.main.length)h+='<tr class="band"><td colspan="'+(2+nM+nT)+'">FEWER THAN '+TOP_MIN+' GAMES</td></tr>';h+='<tr'+(ri>=BD.main.length?' class="low"':'')+'><td class="pos">'+(ri<BD.main.length?ri+1:'\u2013')+'</td><td class="nm">'+esc(r.name)+'</td>'+r.scores.map(function(v){return '<td>'+(v==null?'':v)+'</td>';}).join('')+
     '<td class="b">'+r.games+'</td><td>'+r.pins+'</td><td>'+(r.hg?f2(r.hp/r.hg):'')+'</td><td>'+(r.ag?f2(r.ap/r.ag):'')+'</td>'+(cup?'<td>'+(r.cg?f2(r.cp/r.cg):'')+'</td>':'')+'<td class="b">'+f2(r.avg)+'</td><td>'+(r.spares==null?'':r.spares)+'</td><td>'+r.f50+'</td></tr>';});
-  if(!P.length)h+='<tr><td class="nm">&nbsp;</td>'+M.map(function(){return '<td></td>';}).join('')+'<td colspan="'+nT+'"></td></tr>';
+  if(!P.length)h+='<tr><td></td><td class="nm">&nbsp;</td>'+M.map(function(){return '<td></td>';}).join('')+'<td colspan="'+nT+'"></td></tr>';
   var box=[['TOTAL PINS HIT',n0(t.for)],['TOTAL PINS AGAINST',t.against==null?'':n0(t.against)],['AVER’ HOME SCORE',t.avgHome==null?'':t.avgHome.toFixed(1)],['AVER’ AWAY SCORE',t.avgAway==null?'':t.avgAway.toFixed(1)],['TEAM SPARES',t.spares==null?'':t.spares]];
   [['SCORE FOR','for'],['SCORE AGAINST','against'],['RESULT','res'],['POINTS','pts'],['TOTAL POINTS','tot']].forEach(function(b,i){
-    h+='<tr class="'+(i===0?'ft first':'ft')+'"><td class="nm b">'+b[0]+'</td>'+M.map(function(x){var v=x.played?x[b[1]]:'';return '<td>'+(v==null?'':esc(v))+'</td>';}).join('')+'<td colspan="'+(nT-2)+'" class="bl">'+box[i][0]+'</td><td colspan="2" class="b">'+esc(box[i][1])+'</td></tr>';});
+    h+='<tr class="'+(i===0?'ft first':'ft')+'"><td class="nm b" colspan="2">'+b[0]+'</td>'+M.map(function(x){var v=x.played?x[b[1]]:'';return '<td>'+(v==null?'':esc(v))+'</td>';}).join('')+'<td colspan="'+(nT-2)+'" class="bl">'+box[i][0]+'</td><td colspan="2" class="b">'+esc(box[i][1])+'</td></tr>';});
   return h+'</tbody></table>';}
 function openPrintSheet(id,auto){id=id||viewSeason();var el=document.getElementById('printv');if(!el){el=document.createElement('div');el.id='printv';document.body.appendChild(el);}
   var l=seasonList();el.innerHTML='<div class="pvbar"><div class="pvt">Season averages</div><button class="btn gold sm" data-act="doprint">Print</button>'+(isAdmin()?'<button class="btn ghost sm" data-act="avmail">Email</button>':'')+(l.length>1?'<select id="pvSeason">'+l.map(function(s){return '<option value="'+s+'"'+(s===id?' selected':'')+'>'+esc(seasonLabel(s))+'</option>';}).join('')+'</select>':'')+'<button class="btn ghost sm" data-act="closeprint">Close</button></div><div class="pvwrap"><div class="pvpage">'+sheetHTML(id)+'</div></div>';
@@ -745,20 +751,21 @@ function printViaShare(){var id=T.printS||viewSeason();T.pfile=null;
     function(e){var st=document.getElementById('pStat');if(st)st.innerHTML='<span class="warn">'+esc(errMsg(e))+'</span>';});}
 function printShareGo(){var f=T.pfile;if(!f)return;try{if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:f.name}).catch(function(){});return;}}catch(x){}
   var u=URL.createObjectURL(f);window.open(u,'_blank');setTimeout(function(){URL.revokeObjectURL(u);},60000);}
+var AV_POSW=7; // v4.02: position column on the averages sheet, PDF and Excel
 function avModel(id){var sh=SV(id),M=sh.matches,P=sh.players,t=sh.totals,cup=M.some(function(x){return x.cup;}),nM=Math.max(M.length,1);
-  var nameW=24,totW=cup?[8,9,10,10,10,10,8,9]:[8,9,10,10,10,8,9],tw=totW.reduce(function(a,b){return a+b;},0),mW=Math.max(4,(281-nameW-tw)/nM);
-  var widths=[nameW].concat(M.length?M.map(function(){return mW;}):[mW]).concat(totW);
+  var posW=AV_POSW,nameW=24,totW=cup?[8,9,10,10,10,10,8,9]:[8,9,10,10,10,8,9],tw=totW.reduce(function(a,b){return a+b;},0),mW=Math.max(4,(281-posW-nameW-tw)/nM);
+  var widths=[posW,nameW].concat(M.length?M.map(function(){return mW;}):[mW]).concat(totW);
   var heads=M.map(function(x){return {t:String(x.opp).toUpperCase()};}).concat([{t:'GAMES PLAYED',b:1},{t:'TOTAL PINS'},{t:'HOME AVERAGE'},{t:'AWAY AVERAGE'}]).concat(cup?[{t:'CUP AVERAGE'}]:[]).concat([{t:'AVERAGE',b:1},{t:'SPARES'},{t:'GAMES 50 & OVER'}]);
   if(!M.length)heads.unshift({t:''});
   var ha=M.map(function(x){return x.cup?'C':x.home?'H':'A';});
   var BD=bands(P,id),nMain=BD.main.length,PL=BD.main.concat(BD.low);
-  var rows=PL.map(function(r){var sc=M.length?r.scores.map(function(v){return v==null?'':v;}):[''];
-    return {name:r.name,cells:sc.concat([{v:r.games,b:1},r.pins,r.hg?+(r.hp/r.hg).toFixed(2):'',r.ag?+(r.ap/r.ag).toFixed(2):''].concat(cup?[r.cg?+(r.cp/r.cg).toFixed(2):'']:[]).concat([{v:+(+r.avg).toFixed(2),b:1},r.spares==null?'':r.spares,r.f50])),dp:{}};});
+  var rows=PL.map(function(r,ri){var sc=M.length?r.scores.map(function(v){return v==null?'':v;}):[''];
+    return {pos:ri<nMain?ri+1:'\u2013',spares:r.spares,name:r.name,cells:sc.concat([{v:r.games,b:1},r.pins,r.hg?+(r.hp/r.hg).toFixed(2):'',r.ag?+(r.ap/r.ag).toFixed(2):''].concat(cup?[r.cg?+(r.cp/r.cg).toFixed(2):'']:[]).concat([{v:+(+r.avg).toFixed(2),b:1},r.spares==null?'':r.spares,r.f50])),dp:{}};});
   var box=[['TOTAL PINS HIT',n0(t.for)],['TOTAL PINS AGAINST',t.against==null?'':n0(t.against)],['AVER’ HOME SCORE',t.avgHome==null?'':t.avgHome.toFixed(1)],['AVER’ AWAY SCORE',t.avgAway==null?'':t.avgAway.toFixed(1)],['TEAM SPARES',t.spares==null?'':t.spares]];
   var foot=[['SCORE FOR','for'],['SCORE AGAINST','against'],['RESULT','res'],['POINTS','pts'],['TOTAL POINTS','tot']].map(function(b,i){return {label:b[0],cells:M.length?M.map(function(x){var v=x.played?x[b[1]]:'';return v==null?'':v;}):[''],box:box[i]};});
-  var nT=totW.length,avgCol=1+(M.length||1)+(cup?6:5); // 1-based column of AVERAGE: name, the match columns, then games, pins, home, away, (cup), average
+  var nT=totW.length,n=M.length||1,avgCol=2+n+(cup?6:5); // 1-based columns: 1 pos, 2 name, then the match columns, games, pins, home, away, (cup), average, spares, 50+
   return {id:id,title:cup?'LIONS LEAGUE & CUP AVERAGES':'LIONS LEAGUE AVERAGES',sub:seasonLabel(id)+(isLiveSeason(id)&&id===curSeason()?' · as of '+fdate(today(),true):' · final')+(cup?' · C = cup match':''),
-    widths:widths,heads:heads,ha:ha,nM:M.length||1,nT:nT,rows:rows,foot:foot,cup:cup,bandAt:BD.low.length?nMain:-1,bandTxt:'FEWER THAN '+TOP_MIN+' GAMES',avgCols:[1+(M.length||1)+3,1+(M.length||1)+4].concat(cup?[1+(M.length||1)+5]:[]).concat([avgCol])};}
+    widths:widths,heads:heads,ha:ha,nM:M.length||1,nT:nT,rows:rows,foot:foot,cup:cup,bandAt:BD.low.length?nMain:-1,bandTxt:'FEWER THAN '+TOP_MIN+' GAMES',hasM:M.length>0,M:M,t:t,avgCols:[2+n+3,2+n+4].concat(cup?[2+n+5]:[]).concat([avgCol])};}
 function avCellV(c){return c&&typeof c==='object'?c.v:c;}
 function avFmt(v,col,md){if(v===''||v==null)return '';if(typeof v==='number'&&md.avgCols.indexOf(col)>-1)return v.toFixed(2);return String(v);}
 function avPdf(id){var md=avModel(id),J=window.jspdf.jsPDF,doc=new J({orientation:'landscape',unit:'mm',format:'a4'}),x0=8,y=8,W=281;
@@ -770,29 +777,48 @@ function avPdf(id){var md=avModel(id),J=window.jspdf.jsPDF,doc=new J({orientatio
   var cell=function(i,yy,h,txt,o){o=o||{};var x=xs[i],w=(o.span?xs[i+o.span]:xs[i+1])-x;if(!o.nob)doc.rect(x,yy,w,h);if(txt===''||txt==null)return;fs(o.pt||7.5,o.b);
     if(o.left)doc.text(String(txt),x+(o.pad||1.5),yy+h/2+(o.pt||7.5)*ptmm*0.35);else doc.text(String(txt),x+w/2,yy+h/2+(o.pt||7.5)*ptmm*0.35,{align:'center'});};
   // H/A row
-  cell(0,y,4,'');md.ha.forEach(function(v,i){cell(1+i,y,4,v,{b:1});});y+=4;
+  cell(0,y,4,'');cell(1,y,4,'');md.ha.forEach(function(v,i){cell(2+i,y,4,v,{b:1});});y+=4;
   // rotated header row
-  var hh=30;cell(0,y,hh,'NAME',{left:1});md.heads.forEach(function(hd,i){var c=1+i,x=xs[c],w=xs[c+1]-x;doc.rect(x,y,w,hh);if(!hd.t)return;fs(7,hd.b);var tx=hd.t,max=hh-2;while(doc.getTextWidth(tx)>max&&tx.length>1)tx=tx.slice(0,-1);doc.text(tx,x+w/2+7*ptmm*0.35,y+hh-1,{angle:90});});y+=hh;
+  var hh=30;cell(0,y,hh,'POS');cell(1,y,hh,'NAME',{left:1});md.heads.forEach(function(hd,i){var c=2+i,x=xs[c],w=xs[c+1]-x;doc.rect(x,y,w,hh);if(!hd.t)return;fs(7,hd.b);var tx=hd.t,max=hh-2;while(doc.getTextWidth(tx)>max&&tx.length>1)tx=tx.slice(0,-1);doc.text(tx,x+w/2+7*ptmm*0.35,y+hh-1,{angle:90});});y+=hh;
   md.rows.forEach(function(r,ri){if(ri===md.bandAt){var bh=Math.min(4,rh);doc.setFillColor(238);doc.rect(xs[0],y,xs[xs.length-1]-xs[0],bh,'FD');doc.setLineWidth(1.4*ptmm);doc.line(xs[0],y,xs[xs.length-1],y);doc.setLineWidth(0.6*ptmm);fs(6.5,1);doc.text(md.bandTxt,xs[0]+1.5,y+bh/2+6.5*ptmm*0.35);y+=bh;}
-    if(ri>=md.bandAt&&md.bandAt>-1)doc.setTextColor(68);else doc.setTextColor(0);cell(0,y,rh,r.name,{left:1});r.cells.forEach(function(c,i){cell(1+i,y,rh,avFmt(avCellV(c),2+i,md),{b:c&&typeof c==='object'&&c.b});});y+=rh;});doc.setTextColor(0);
-  if(!md.rows.length){cell(0,y,5,'');for(var e=0;e<md.nM;e++)cell(1+e,y,5,'');cell(1+md.nM,y,5,'',{span:md.nT});y+=5;}
-  var yTop=y;md.foot.forEach(function(f){cell(0,y,5,f.label,{left:1,b:1,pt:6.5,pad:1.2});f.cells.forEach(function(v,i){cell(1+i,y,5,v,{pt:6.5});});
-    cell(1+md.nM,y,5,f.box[0],{span:md.nT-2,left:1,b:1,pt:6.5,pad:1.2});cell(1+md.nM+md.nT-2,y,5,f.box[1],{span:2,b:1,pt:8});y+=5;});
+    if(ri>=md.bandAt&&md.bandAt>-1)doc.setTextColor(68);else doc.setTextColor(0);cell(0,y,rh,r.pos);cell(1,y,rh,r.name,{left:1});r.cells.forEach(function(c,i){cell(2+i,y,rh,avFmt(avCellV(c),3+i,md),{b:c&&typeof c==='object'&&c.b});});y+=rh;});doc.setTextColor(0);
+  if(!md.rows.length){cell(0,y,5,'');cell(1,y,5,'');for(var e=0;e<md.nM;e++)cell(2+e,y,5,'');cell(2+md.nM,y,5,'',{span:md.nT});y+=5;}
+  var yTop=y;md.foot.forEach(function(f){cell(0,y,5,f.label,{span:2,left:1,b:1,pt:6.5,pad:1.2});f.cells.forEach(function(v,i){cell(2+i,y,5,v,{pt:6.5});});
+    cell(2+md.nM,y,5,f.box[0],{span:md.nT-2,left:1,b:1,pt:6.5,pad:1.2});cell(2+md.nM+md.nT-2,y,5,f.box[1],{span:2,b:1,pt:8});y+=5;});
   doc.setLineWidth(1.4*ptmm);doc.line(xs[0],yTop,xs[xs.length-1],yTop);
   var b=doc.output('blob');return new File([b],avBase(id)+'.pdf',{type:'application/pdf'});}
+/* v4.02 Excel: one font (Arial) in every cell; formulas for everything worked out from the scores (with the app's figures as the cached results). */
+function xCol(c){var s='';while(c>0){var m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=Math.floor((c-1)/26);}return s;}
 function avXlsx(id){var md=avModel(id),wb=new window.ExcelJS.Workbook(),ws=wb.addWorksheet(seasonLabel(id).replace(/\//g,'-'),{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:0.31,right:0.31,top:0.31,bottom:0.31,header:0,footer:0}}});
-  var nc=md.widths.length,thin={style:'thin',color:{argb:'FF000000'}},med={style:'medium',color:{argb:'FF000000'}},all={top:thin,left:thin,bottom:thin,right:thin},font=function(b,sz){return {name:'Arial',size:sz||8,bold:!!b};};
-  ws.columns=md.widths.map(function(w){return {width:Math.max(2.5,+(w*0.54).toFixed(2))};});
-  var put=function(r,c,v,o){o=o||{};var ce=ws.getCell(r,c);ce.value=v===''?null:v;ce.font=font(o.b,o.sz);ce.alignment={horizontal:o.left?'left':'center',vertical:o.rot?'bottom':'middle',textRotation:o.rot?90:0,indent:o.left?1:0};if(!o.nob)ce.border=o.border||all;if(typeof v==='number'&&md.avgCols.indexOf(c)>-1)ce.numFmt='0.00';return ce;};
+  wb.calcProperties={fullCalcOnLoad:true};
+  var FONT='Arial',SZ=8,nc=md.widths.length,thin={style:'thin',color:{argb:'FF000000'}},med={style:'medium',color:{argb:'FF000000'}},all={top:thin,left:thin,bottom:thin,right:thin},font=function(b,sz){return {name:FONT,size:sz||SZ,bold:!!b};};
+  ws.columns=md.widths.map(function(w){return {width:Math.max(2.5,+(w*0.54).toFixed(2)),style:{font:font()}};});
+  var put=function(r,c,v,o){o=o||{};var ce=ws.getCell(r,c);ce.value=v===''?null:v;ce.font=font(o.b,o.sz);ce.alignment={horizontal:o.left?'left':'center',vertical:o.rot?'bottom':'middle',textRotation:o.rot?90:0,indent:o.left?1:0};if(!o.nob)ce.border=o.border||all;if(o.fmt)ce.numFmt=o.fmt;return ce;};
+  var F=function(f,res){return {formula:f,result:res===''||res==null?'':res};};
+  var n=md.nM,m0=3,m1=m0+n-1,cG=m1+1,cP=m1+2,cH=m1+3,cA=m1+4,cC=md.cup?m1+5:0,cAv=m1+(md.cup?6:5),cS=cAv+1,c50=cAv+2;
+  var HA='$'+xCol(m0)+'$3:$'+xCol(m1)+'$3';
   ws.mergeCells(1,1,1,nc);put(1,1,md.title,{b:1,sz:13,nob:1});ws.getRow(1).height=20;
-  ws.mergeCells(2,1,2,nc);put(2,1,md.sub,{sz:8,nob:1});ws.getRow(2).height=13;
-  put(3,1,'');md.ha.forEach(function(v,i){put(3,2+i,v,{b:1});});ws.getRow(3).height=11.5;
-  put(4,1,'NAME',{left:1});md.heads.forEach(function(hd,i){put(4,2+i,hd.t,{b:hd.b,rot:1,sz:7.5});});ws.getRow(4).height=85;
-  var r=5;md.rows.forEach(function(row,ri){if(ri===md.bandAt){ws.mergeCells(r,1,r,nc);var bc=put(r,1,md.bandTxt,{left:1,b:1,sz:7,border:{top:med,left:thin,right:thin,bottom:thin}});bc.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEEEEE'}};ws.getRow(r).height=11.5;r++;}
-    put(r,1,row.name,{left:1});row.cells.forEach(function(c,i){put(r,2+i,avCellV(c),{b:c&&typeof c==='object'&&c.b});});ws.getRow(r).height=14.2;r++;});
-  md.foot.forEach(function(f,fi){var bd=fi===0?{top:med,left:thin,bottom:thin,right:thin}:all;put(r,1,f.label,{left:1,b:1,sz:7,border:bd});f.cells.forEach(function(v,i){put(r,2+i,v,{sz:7,border:bd});});
-    var c0=2+md.nM;ws.mergeCells(r,c0,r,c0+md.nT-3);put(r,c0,f.box[0],{left:1,b:1,sz:7,border:bd});ws.mergeCells(r,c0+md.nT-2,r,c0+md.nT-1);var bv=f.box[1],bn=bv!==''&&!isNaN(+String(bv).replace(/,/g,''))?+String(bv).replace(/,/g,''):bv,bc=put(r,c0+md.nT-2,bn,{b:1,sz:9,border:bd});if(typeof bn==='number')bc.numFmt=fi<2?'#,##0':fi<4?'0.0':'0';ws.getRow(r).height=14.2;r++;});
-  ws.views=[{state:'frozen',xSplit:1,ySplit:4}];
+  ws.mergeCells(2,1,2,nc);put(2,1,md.sub,{nob:1});ws.getRow(2).height=13;
+  put(3,1,'');put(3,2,'');md.ha.forEach(function(v,i){put(3,m0+i,v,{b:1});});ws.getRow(3).height=11.5;
+  put(4,1,'POS');put(4,2,'NAME',{left:1});md.heads.forEach(function(hd,i){put(4,m0+i,hd.t,{b:hd.b,rot:1});});ws.getRow(4).height=85;
+  var r=5;md.rows.forEach(function(row,ri){if(ri===md.bandAt){ws.mergeCells(r,1,r,nc);var bc=put(r,1,md.bandTxt,{left:1,b:1,border:{top:med,left:thin,right:thin,bottom:thin}});bc.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEEEEE'}};ws.getRow(r).height=11.5;r++;}
+    put(r,1,row.pos);put(r,2,row.name,{left:1});var C=row.cells,v=function(i){return avCellV(C[i]);};
+    for(var i=0;i<n;i++)put(r,m0+i,v(i));
+    var rng=xCol(m0)+r+':'+xCol(m1)+r,k=n,f2f='0.00';
+    if(md.hasM){put(r,cG,F('COUNT('+rng+')',v(k)),{b:1});put(r,cP,F('SUM('+rng+')',v(k+1)));
+      put(r,cH,F('IFERROR(AVERAGEIFS('+rng+','+HA+',"H"),"")',v(k+2)),{fmt:f2f});put(r,cA,F('IFERROR(AVERAGEIFS('+rng+','+HA+',"A"),"")',v(k+3)),{fmt:f2f});
+      if(md.cup)put(r,cC,F('IFERROR(AVERAGEIFS('+rng+','+HA+',"C"),"")',v(k+4)),{fmt:f2f});
+      put(r,cAv,F('IFERROR(AVERAGE('+rng+'),"")',v(k+(md.cup?5:4))),{b:1,fmt:f2f});put(r,cS,v(k+(md.cup?6:5)));put(r,c50,F('COUNTIF('+rng+',">=50")',v(k+(md.cup?7:6))));}
+    else C.slice(n).forEach(function(c,i){put(r,cG+i,avCellV(c),{b:c&&typeof c==='object'&&c.b});});
+    ws.getRow(r).height=14.2;r++;});
+  var rows={};['for','against','res','pts','tot'].forEach(function(k,i){rows[k]=r+i;});
+  var fr=function(k){return '$'+xCol(m0)+'$'+rows[k]+':$'+xCol(m1)+'$'+rows[k];},t=md.t;
+  var boxF=[md.hasM?F('SUM('+fr('for')+')',t.for):'',t.against==null||!md.hasM?'':F('SUM('+fr('against')+')',t.against),t.avgHome==null?'':F('AVERAGEIFS('+fr('for')+','+HA+',"H")',t.avgHome),t.avgAway==null?'':F('AVERAGEIFS('+fr('for')+','+HA+',"A")',t.avgAway),t.spares==null?'':t.spares];
+  md.foot.forEach(function(f,fi){var bd=fi===0?{top:med,left:thin,bottom:thin,right:thin}:all;ws.mergeCells(r,1,r,2);put(r,1,f.label,{left:1,b:1,border:bd});
+    f.cells.forEach(function(val,i){var c=m0+i,x=md.M[i];if(fi===4&&x&&x.tot!=null)val=F('SUMIFS($'+xCol(m0)+'$'+rows.pts+':'+xCol(c)+'$'+rows.pts+',$'+xCol(m0)+'$3:'+xCol(c)+'$3,"<>C")',x.tot);put(r,c,val,{border:bd});});
+    var c0=m1+1;ws.mergeCells(r,c0,r,c0+md.nT-3);put(r,c0,f.box[0],{left:1,b:1,border:bd});ws.mergeCells(r,c0+md.nT-2,r,c0+md.nT-1);put(r,c0+md.nT-2,boxF[fi],{b:1,border:bd,fmt:fi<2?'#,##0':fi<4?'0.0':'0'});ws.getRow(r).height=14.2;r++;});
+  for(var rr=1;rr<r;rr++)for(var cc=1;cc<=nc;cc++){var ce=ws.getCell(rr,cc);if(!ce.font||ce.font.name!==FONT)ce.font=font();} // every cell Arial, merged parts included
+  ws.views=[{state:'frozen',xSplit:2,ySplit:4}];
   return wb.xlsx.writeBuffer().then(function(buf){return new File([buf],avBase(id)+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});});}
 
 /* ---- comparisons across seasons (league matches only, so every season compares like for like) ---- */
@@ -1112,7 +1138,7 @@ function vResults(){var f=curFx();if(!f)return '<div class="card">Choose a fixtu
 function vMore(){var r=myRole(),items=SY.session?[['account','Signed in',roleLabel()]]:[];items=items.concat([
   ['league','League table','Division 2 table and cup draws from the league website'],['averages','Statistics','The averages and other statistics for the team'],['squad','Squad',isAdmin()?'Add, rename or deactivate players':'The Lions squad']]);
   if(r!=='viewer')items.push(['rules','Game rules',isAdmin()?'Scoring, ties, spare range, averages':'Scoring rules for league and cups']);
-  if(r==='admin')items=items.concat([['subs','Subs','Who has paid, who owes'],['settings','Settings','Names or nicknames on each output'],['backup','Backup & data','Save or restore everything']]);
+  if(r==='admin')items=items.concat([['subs','Subs','Who has paid, who owes'],['settings','Settings','Names or nicknames on each output'],['backup','Backup & data','Save or restore everything'],['stats','Site stats','How many people use the app and what they look at']]);
   if(isTester())items.push(['testmatch','Test match','Practise scoring on this phone only. Nothing is shared or counted']);
   items.push(['about','About the app','What it does and what\u2019s new']);
   if(!SY.session)items.push(['account','Admin/scorer sign-in','For admins and scorers only']);
@@ -1121,7 +1147,7 @@ function vMore(){var r=myRole(),items=SY.session?[['account','Signed in',roleLab
 /* ---------------- About the app (edit the wording here) ---------------- */
 /* roles: 'all' = everyone, 'scorer' = scorers and admins, 'admin' = admins only */
 /* Release version: stamped by scripts/build.sh at every build (never edit by hand). */
-var APP_VERSION='v4.01',APP_BUILT='10 Dec 2026';
+var APP_VERSION='v4.02',APP_BUILT='10 Dec 2026';
 var ABOUT={
   intro:'Our own Lions app: live scores, fixtures, the league table and everyone’s averages, all in one place. Add it to your phone like an app, or visit it as a website on any computer.',
   install:'On your phone, open the-lions-den.com and tap Share → Add to Home Screen (iPhone) or ⋮ → Add to Home screen (Android). No sign-in needed to view.',
@@ -1173,17 +1199,57 @@ var ABOUT={
       ['🔓','','Unlock a match to correct a score – every change is logged'],
       ['⚙️','','Approve sign-ups, set roles, nicknames and game rules']]]
   ],
-  outro:'It updates itself – just open it to get the latest. Everything syncs between phones and computers, and works offline at away pubs. Up the Lions! 🦁'
+  outro:'It updates itself – just open it to get the latest. Everything syncs between phones and computers, and works offline at away pubs. To see how much the app is used it counts pages opened, anonymously: no names, emails or locations. Up the Lions! 🦁'
 };
 function aboutSees(role){var r=myRole();return role==='all'||(role==='scorer'&&r!=='viewer')||(role==='admin'&&r==='admin');}
 function isInstalled(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
+/* v4.02: anonymous page-view counts (setup.sql 5c: log_view / view_stats). Each phone has a random id; no names or addresses.
+   A page is counted when it's opened (not on every refresh), again after 30 min on it, and when the app is reopened after 10 min away. */
+var VID_KEY='lions-den-vid',VW={page:null,at:0,hid:0};
+function vid(){try{var v=localStorage.getItem(VID_KEY);if(!v||!/^[a-z0-9]{6,40}$/.test(v)){v=(Math.random().toString(36).slice(2,12)+Date.now().toString(36)).replace(/[^a-z0-9]/g,'');localStorage.setItem(VID_KEY,v);}return v;}catch(e){return null;}}
+function liveNow(){return (S.fixtures||[]).some(function(f){var m=S.matches[f.id];return !isTestFx(f)&&m&&hasHands(m)&&!allDone(m);});}
+function logView(t){try{if(!SB||!t)return;if((t==='team'||t==='score')&&isTestFx(curFx()))return;var now=Date.now();if(t===VW.page&&now-VW.at<30*60000)return;
+  var id=vid();if(!id)return;VW.page=t;VW.at=now;var r=SB.rpc('log_view',{p_dev:id,p_page:t,p_inst:isInstalled(),p_live:liveNow()});if(r&&r.then)r.then(function(){},function(){});}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.hidden)VW.hid=Date.now();else if(VW.hid&&Date.now()-VW.hid>10*60000){VW.page=null;logView(S.ui.tab);}});
+var PAGE_NAMES={home:'Home',team:'Team',score:'Scores',fixtures:'Fixtures',more:'More',averages:'Statistics',league:'League table',squad:'Squad',rules:'Game rules',about:'About the app',account:'Sign-in',subs:'Subs',settings:'Settings',backup:'Backup & data',stats:'Site stats',testmatch:'Test match'};
+var DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function shortDay(k){var d=new Date(k+'T12:00:00');return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];}
+function statsRange(){var k=S.ui.stR||'30',sid=curSeason(),y=parseInt(sid,10)||new Date().getFullYear(),ss=new Date(y,7,1),from=k==='season'?ss:new Date(Date.now()-(+k)*864e5);return {k:k,from:from,season:ss};}
+function statsLoad(force){var R=statsRange(),key=R.k;if(!SB){T.stats={key:key,err:'Not connected to the shared data.'};return;}
+  if(!force&&T.stats&&T.stats.key===key&&(T.stats.busy||Date.now()-T.stats.at<60000))return;T.stats={key:key,busy:true,at:Date.now(),d:T.stats&&T.stats.key===key?T.stats.d:null};
+  SB.rpc('view_stats',{p_from:R.from.toISOString(),p_season:R.season.toISOString()}).then(function(r){T.stats={key:key,at:Date.now(),d:r.error?null:r.data,err:r.error?errMsg(r.error):(r.data?'':'Admins only.')};if(S.ui.tab==='stats')render();},function(e){T.stats={key:key,at:Date.now(),err:errMsg(e)};if(S.ui.tab==='stats')render();});}
+function vStats(){statsLoad(false);var R=statsRange(),st=T.stats||{},d=st.d;
+  var seg='<div class="seg" style="margin-bottom:10px">'+[['7','7 days'],['30','30 days'],['season','This season']].map(function(x){return '<button class="'+(R.k===x[0]?'on':'')+'" data-act="strange" data-v2="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+  var h='<div class="sec">Site stats</div>';
+  if(st.err)return h+'<div class="card">'+esc(st.err)+(/view_stats|function/i.test(st.err)?'<div class="note">The database needs the new setup (setup.sql section 5c).</div>':'')+'</div>';
+  if(!d)return h+'<div class="card muted">Loading…</div>';
+  var box=function(lab,x){return '<div class="stbox"><div class="small muted">'+lab+'</div><div class="stbig">'+x.u+'</div><div class="small muted">'+(x.u===1?'visitor':'visitors')+' · '+x.v+' view'+(x.v===1?'':'s')+'</div></div>';};
+  h+='<div class="card"><div class="stboxes">'+box('Today',d.today)+box('Last 7 days',d.week)+box('This season',d.season)+'</div><div class="note">Visitors = different phones or computers. Views = pages opened. Counting started '+(d.first?esc(fdate(String(d.first).slice(0,10),true)):'today')+'. The test match isn’t counted.</div></div>';
+  h+=seg;
+  var bars=function(list,lab,val,sub){var mx=Math.max.apply(null,list.map(val).concat([1]));return '<div class="stlist">'+list.map(function(x){return '<div class="strow"><div class="stlab">'+esc(lab(x))+'</div><div class="sttrack"><div class="stbar" style="width:'+Math.max(2,Math.round(val(x)/mx*100))+'%"></div></div><div class="stnum">'+sub(x)+'</div></div>';}).join('')+'</div>';};
+  if(!d.range.v)return h+'<div class="card muted">No views in this period yet.</div>';
+  h+='<div class="card"><h2>Most viewed</h2>'+bars(d.pages,function(x){return PAGE_NAMES[x.p]||x.p;},function(x){return x.v;},function(x){return x.v+' <span class="muted">· '+x.u+'</span>';})+'<div class="note">Views · visitors, '+(R.k==='season'?'this season':'last '+R.k+' days')+'.</div></div>';
+  var rl={viewer:'Not signed in',scorer:'Scorers',admin:'Admins',none:'Not signed in'},rr={};d.roles.forEach(function(x){var k=rl[x.k]||x.k;rr[k]=rr[k]||{k:k,u:0,v:0};rr[k].u+=x.u;rr[k].v+=x.v;});
+  var ins={t:0,f:0};d.inst.forEach(function(x){ins[x.k?'t':'f']+=x.u;});
+  h+='<div class="card"><h2>Who</h2>'+bars(Object.keys(rr).map(function(k){return rr[k];}),function(x){return x.k;},function(x){return x.u;},function(x){return x.u+' <span class="muted">· '+x.v+'</span>';})+
+    '<div style="height:6px"></div>'+bars([{k:'Installed app',u:ins.t},{k:'Browser',u:ins.f}],function(x){return x.k;},function(x){return x.u;},function(x){return ''+x.u;})+'<div class="note">Visitors · views. Installed app = added to the home screen. A phone used both ways counts in both.</div></div>';
+  // daily visitors, missing days filled with 0
+  var byD={};d.days.forEach(function(x){byD[x.d]=x;});var days=[],c=new Date(R.from.getFullYear(),R.from.getMonth(),R.from.getDate()),end=new Date();while(c<=end){var k=c.getFullYear()+'-'+String(c.getMonth()+1).padStart(2,'0')+'-'+String(c.getDate()).padStart(2,'0');days.push({d:k,u:byD[k]?byD[k].u:0,lu:byD[k]?byD[k].lu:0});c.setDate(c.getDate()+1);}
+  var mxD=Math.max.apply(null,days.map(function(x){return x.u;}).concat([1]));
+  h+='<div class="card"><h2>Visitors each day</h2><div class="vbars">'+days.map(function(x){var dt=new Date(x.d+'T12:00:00');return '<div class="vb'+(dt.getDay()===5?' fri':'')+'" title="'+esc(fdate(x.d,true))+': '+x.u+'"><div style="height:'+Math.round(x.u/mxD*100)+'%"></div></div>';}).join('')+'</div><div class="between small muted"><span>'+esc(fdate(days[0].d,true))+'</span><span>Most: '+mxD+'</span><span>Today</span></div><div class="note">Fridays in gold.</div></div>';
+  if(d.live.length)h+='<div class="card"><h2>Match nights</h2><div class="stlist">'+d.live.map(function(x){return '<div class="strow"><div class="stlab">'+esc(shortDay(x.d))+'</div><div style="flex:1"><b>'+x.u+'</b> watching <span class="muted">· '+x.vu+' signed out</span></div></div>';}).join('')+'</div><div class="note">Visitors with the app open while a match was being scored (this season).</div></div>';
+  var dw=[0,0,0,0,0,0,0];d.dow.forEach(function(x){dw[x.k-1]=x.v;});var hr=[];for(var i=0;i<24;i++)hr.push(0);d.hours.forEach(function(x){hr[x.k]=x.v;});
+  var mxW=Math.max.apply(null,dw.concat([1])),mxH=Math.max.apply(null,hr.concat([1]));
+  h+='<div class="card"><h2>Busiest times</h2><div class="vbars sm">'+dw.map(function(v,i){return '<div class="vb'+(i===4?' fri':'')+'"><div style="height:'+Math.round(v/mxW*100)+'%"></div></div>';}).join('')+'</div><div class="vlab">'+DOW.map(function(x){return '<span>'+x+'</span>';}).join('')+'</div>'+
+    '<div class="vbars sm" style="margin-top:12px">'+hr.map(function(v,i){return '<div class="vb'+(i>=19&&i<=22?' fri':'')+'"><div style="height:'+Math.round(v/mxH*100)+'%"></div></div>';}).join('')+'</div><div class="vlab"><span>midnight</span><span>6am</span><span>noon</span><span>6pm</span><span>11pm</span></div><div class="note">Views by day of the week and by hour (UK time).</div></div>';
+  return h+'<button class="btn ghost" data-act="strefresh">Refresh</button>';}
 function vAbout(){var news=ABOUT.news.filter(function(n){return aboutSees(n[2]);}).slice(0,8);
   var h='<div class="card"><h2>The Lions Den</h2><div>'+esc(ABOUT.intro)+'</div>'+(isInstalled()?'':'<div class="small muted" style="margin-top:8px">'+esc(ABOUT.install)+'</div>')+'</div>';
   if(news.length)h+='<div class="sec">What’s new</div><div class="card list about">'+news.map(function(n){return '<div><div><b>'+esc(n[0])+'</b> <span class="small muted">'+esc(n[1])+'</span><div>'+esc(n[3])+'</div></div></div>';}).join('')+'</div>';
   ABOUT.sections.filter(function(x){return aboutSees(x[0]);}).forEach(function(x){
     h+='<div class="sec">'+esc(x[1])+'</div><div class="card list about">'+x[2].map(function(i){return '<div><div><span class="aico">'+i[0]+'</span>'+(i[1]?'<b>'+esc(i[1])+'</b> – ':'')+esc(i[2])+'</div></div>';}).join('')+'</div>';});
   return h+'<div class="card small muted">'+esc(ABOUT.outro)+'<div style="margin-top:8px">Version <b>'+esc(APP_VERSION)+'</b> \u00b7 '+esc(APP_BUILT)+'</div></div>';}
-function tabAllowed(t){var r=myRole();if(t==='testmatch')return isTester();if(['subs','settings','backup'].indexOf(t)>-1)return r==='admin';if(t==='rules')return r!=='viewer';return true;}
+function tabAllowed(t){var r=myRole();if(t==='testmatch')return isTester();if(['subs','settings','backup','stats'].indexOf(t)>-1)return r==='admin';if(t==='rules')return r!=='viewer';return true;}
 
 function haTxt(g,p){return g?(p/g).toFixed(2):'\u2013';}
 function vAverages(){var sid=viewSeason(),live=isLiveSeason(sid),lg=!cupsOn(),a=seasonAverages(sid,lg),ts=seasonTeamStats(sid,lg),sc=seasonChips(),h='<div class="card fxfc">'+sc+cupsChips()+'</div>';
@@ -1244,7 +1310,7 @@ function vBackup(){return closeSeasonHTML()+'<div class="card"><h2>Backup</h2><d
   '<div class="card"><h2>Start again</h2><div class="small muted">Clears this phone’s copy and reloads the shared data.</div><button class="btn danger" data-act="reset" style="margin-top:0">Reset to starting data</button></div>';}
 
 function render(){if(S.ui.tab==='results')S.ui.tab='score';if(!tabAllowed(S.ui.tab))S.ui.tab='more';document.body.className='r-'+myRole();renderTop();renderNav();var v=document.getElementById('view'),t=S.ui.tab;
-  v.innerHTML=(['team','score'].indexOf(t)>-1?fxSelect()+testBanner():'')+(t==='home'?vHome():t==='team'?vTeam():t==='score'?vScore():t==='results'?vResults():t==='more'?vMore():t==='averages'?vAverages():t==='league'?vLeague():t==='fixtures'?vFixtures():t==='squad'?vSquad():t==='rules'?vRules():t==='backup'?vBackup():t==='settings'?vSettings():t==='account'?vAccount():t==='subs'?vSubs():t==='about'?vAbout():t==='testmatch'?vTestMatch():vHome());fitNames();kpStuck();}
+  v.innerHTML=(['team','score'].indexOf(t)>-1?fxSelect()+testBanner():'')+(t==='home'?vHome():t==='team'?vTeam():t==='score'?vScore():t==='results'?vResults():t==='more'?vMore():t==='averages'?vAverages():t==='league'?vLeague():t==='fixtures'?vFixtures():t==='squad'?vSquad():t==='rules'?vRules():t==='backup'?vBackup():t==='settings'?vSettings():t==='account'?vAccount():t==='subs'?vSubs():t==='about'?vAbout():t==='testmatch'?vTestMatch():t==='stats'?vStats():vHome());fitNames();kpStuck();logView(t);}
 function kpStuck(){try{var c=document.querySelector('.card.kpc');if(!c)return;var st=parseFloat(getComputedStyle(c).top)||0;c.classList.toggle('stuck',c.getBoundingClientRect().top<=st+1&&window.scrollY>0);}catch(e){}} // v3.18
 window.addEventListener('scroll',kpStuck,{passive:true});
 function fitNames(){try{document.querySelectorAll('.liveset td.n .nm').forEach(function(b){var cs=getComputedStyle(b),av=b.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-1,r=document.createRange();r.selectNodeContents(b);var s=13;b.style.fontSize=s+'px';if(!(av>0))return;while(r.getBoundingClientRect().width>av&&s>9){s-=0.5;b.style.fontSize=s+'px';}});}catch(e){}} // v3.16: long names shrink (13px → 9px) to fit the fixed name column
@@ -1803,6 +1869,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
       logChange(m,'Opposition names edited');var team=oppTeam(m),known=m.fid===TESTID?[]:(S.oppNames[team]||(S.oppNames[team]=[]));document.querySelectorAll('[data-onp]').forEach(function(inp){var v=inp.value.trim();m.opp[+inp.dataset.onp]=v;if(v&&known.indexOf(v)<0&&!/^l\s*\/\s*s$/i.test(v))known.push(v);});var onp=(m.onp||[]).slice();document.querySelectorAll('[data-onpx]').forEach(function(cb){var q=+cb.dataset.onpx,qi=onp.indexOf(q);if(cb.checked&&qi<0)onp.push(q);if(!cb.checked&&qi>-1)onp.splice(qi,1);});m.onp=onp;lsFill(m);closeModal();save();render();break;
     case 'resimg':resultsImg();break;
     case 'avgimg':avgImg();break;
+    case 'strange':S.ui.stR=d.v2;save();T.stats=null;render();break;
+    case 'strefresh':statsLoad(true);render();break;
     case 'shareimg':shareImg();break;
     case 'draws':drawsModal(d.k);break;
     case 'drawseen':var cu=(S.feed.cups||[]).find(function(x){return x.key===d.k;});S.feedSeen=S.feedSeen||{draws:{}};if(cu)cu.images.forEach(function(im){S.feedSeen.draws[im.file]=1;S.feedSeen.draws[imKey(im)]=1;});save();closeModal();render();break;

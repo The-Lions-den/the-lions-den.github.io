@@ -125,7 +125,7 @@ function phone(name,store){const dom=new JSDOM(html,{runScripts:'dangerously',ur
   const moreItems=P=>{P.go('more');return [...P.d.querySelectorAll('#view .list .name')].map(x=>x.textContent).join(',');};
   ok(moreItems(V)==='League table,Statistics,Squad,About the app,Admin/scorer sign-in','viewer More: '+moreItems(V));
   ok(moreItems(C)==='Signed in,League table,Statistics,Squad,Game rules,About the app','scorer More: '+moreItems(C));
-  ok(moreItems(A)==='Signed in,League table,Statistics,Squad,Game rules,Subs,Settings,Backup & data,Test match,About the app','admin More (Andy, with Test match): '+moreItems(A));
+  ok(moreItems(A)==='Signed in,League table,Statistics,Squad,Game rules,Subs,Settings,Backup & data,Site stats,Test match,About the app','admin More (Andy, with Test match): '+moreItems(A));
   V.go('settings');ok(V.H.S().ui.tab==='more','viewer sent back from Settings to More');
   A.go('team','L8');ok(!A.has('[data-av]')&&/Team as played/.test(A.d.getElementById('view').textContent)&&A.has('[data-act="subtick"]')&&A.has('[data-act="teamsheet"]'),'past match Team tab: team as played, subs and team sheet, no availability');
   A.go('team','L10');ok(A.has('[data-av]'),'upcoming match Team tab still has availability');
@@ -479,7 +479,15 @@ const t=A.d.getElementById('mbox').textContent;ok(A.has('#mbox .sigsum')&&/Total
   {A.go('averages');const hs=[...A.d.querySelectorAll('#view .card h2')].map(x=>x.textContent);ok(/^Player averages/.test(hs[0])&&hs.indexOf('Team stats')>hs.indexOf('Player averages'),'Statistics: player averages first, then team stats: '+hs.join(' | '));
    A.click('[data-act="printsheet"]');const band=A.d.querySelector('#printv tr.band'),rows=[...A.d.querySelectorAll('#printv table.ps tbody tr')],bi=rows.indexOf(band&&band.closest('tr'));
    const g=r=>+r.querySelectorAll('td')[1+A.H.S().fixtures.length*0].textContent;ok(!band||(/FEWER THAN 3 GAMES/.test(band.textContent)&&rows.slice(bi+1).some(r=>r.classList.contains('low'))),'print sheet: players under 3 games below the FEWER THAN 3 GAMES line'+(band?'':' (none this season)'));A.click('[data-act="closeprint"]');}
-  // v3.18 test match: Andy (p10) only, never synced, never counted
+  // v4.02 site stats: page views counted once per page opening, admins only see them
+  {const B0=(B.views||[]).length;V.go('league');V.go('league');V.H.render();V.H.render();await wait(50);const n1=(B.views||[]).length;ok(n1-B0===1,'viewer: one view for opening League table, none for re-renders ('+(n1-B0)+')');
+   const last=B.views[B.views.length-1];ok(last.page==='league'&&last.role==='viewer'&&/^[a-z0-9]{6,40}$/.test(last.dev),'view logged with page, role viewer and a random id');
+   A.go('home');A.go('squad');await wait(50);ok(B.views.some(x=>x.role==='admin'&&x.page==='squad'),'admin view logged as admin');
+   ok(!V.H.tabAllowed('stats')&&!C.H.tabAllowed('stats')&&A.H.tabAllowed('stats'),'Site stats: admins only');
+   const vs=await V.w.__c.rpc('view_stats',{p_from:new Date(0).toISOString(),p_season:new Date(0).toISOString()});ok(!vs.data,'viewer gets no stats');
+   A.go('stats');await wait(150);const tx=A.d.getElementById('view').textContent;ok(/Site stats/.test(tx)&&/Most viewed/.test(tx)&&/League table/.test(tx)&&/Not signed in/.test(tx)&&/Visitors each day/.test(tx),'admin Site stats page shows the counts');
+   A.click('[data-act="strange"][data-v2="7"]');await wait(150);ok(A.d.querySelector('[data-act="strange"][data-v2="7"]').classList.contains('on'),'stats range switch');}
+
   {A.go('more');ok(/Test match/.test(A.d.getElementById('view').textContent),'Test match on More for Andy');C.go('more');ok(!/Test match/.test(C.d.getElementById('view').textContent)&&!C.H.tabAllowed('testmatch'),'no Test match for other logins');
    const av0=JSON.stringify(A.H.averages()),ts0=JSON.stringify(A.H.teamStats()),bk0=Object.keys(B.docs).length;
    A.go('testmatch');A.click('[data-act="testnew"][data-v2="league"]');ok(A.H.S().ui.fx==='TEST'&&A.has('.testbar')&&/Lions v Test Team/.test(A.d.getElementById('fxSel').textContent),'test match opens on Scores with the test banner');
